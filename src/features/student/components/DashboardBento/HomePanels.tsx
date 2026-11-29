@@ -12,6 +12,7 @@ import { WeeklyGoalCard } from "../WeeklyGoalCard";
 import { useSetWeeklyLessonGoal, useStudentLearningPreferences } from "../../api/useStudentLearning";
 import { getCourseVisualPreset } from "../../../../components/ui/CourseLibrary/courses.data";
 
+import { toSubjectCards } from "../../pages/referenceCourseMapper";
 import { greenStudentUi, studentUiAssets } from "../../ui/studentUiAssets";
 
 const destinations = [
@@ -28,7 +29,7 @@ function HomeArtwork({ src }: { src: string }) {
 export function HomeShortcuts({ onOpenAssignments }: { onOpenAssignments?: () => void }) {
   return <nav className="home-shortcuts" aria-label="Quick navigation">
     {destinations.map(({ title, detail, to, tone }) => {
-      const contents = <><HomeArtwork src={greenStudentUi.actions[to]} /><span><strong>{title}</strong><small>{detail}</small></span><ChevronRight size={16} aria-hidden="true" /></>;
+      const contents = <><span className="home-shortcut__artwork"><HomeArtwork src={greenStudentUi.actions[to]} /></span><span><strong>{title}</strong><small>{detail}</small></span><ChevronRight size={16} aria-hidden="true" /></>;
       return to === "/assignments" && onOpenAssignments
         ? <button key={to} type="button" className="home-card home-shortcut" data-tone={tone} onClick={onOpenAssignments}>{contents}</button>
         : <Link key={to} className="home-card home-shortcut" data-tone={tone} to={to}>{contents}</Link>;
@@ -79,7 +80,61 @@ export function HomeCourseFollowUp({ courses, sessions, currentCourseId, progres
 }) {
   const enrolled = courses.filter(canViewCourseDetails);
   const current = enrolled.find((course) => course.courseId === currentCourseId);
-  const displayed = (current ? [current, ...enrolled.filter((course) => course !== current)] : enrolled).slice(0, 3);
+  const ordered = current ? [current, ...enrolled.filter((course) => course !== current)] : enrolled;
+  const displayed = ordered.flatMap<{
+    key: string;
+    title: string;
+    subtitle: string;
+    image: string;
+    art: string;
+    approvedArt?: string;
+    completion?: number;
+    href: string;
+    action: string;
+    canContinue: boolean;
+  }>((course) => {
+    const session = sessions.find((item) => item.course.courseId === course.courseId);
+    const coursePath = `/my-courses/${course.courseId}`;
+    if (course.cataloguePresentation === "module_based") {
+      const detail = session?.query.data;
+      const subjectSections = detail?.subjectSections ?? course.subjectSections ?? detail?.chapters.map((chapter) => ({
+        id: chapter.chapterId, title: chapter.title, sortOrder: chapter.sortOrder,
+      }));
+      return toSubjectCards({ ...course, subjectSections }).map((subject) => ({
+        key: `${course.courseId}:${subject.id}`,
+        title: subject.title,
+        subtitle: subject.subtitle,
+        image: subject.image,
+        art: subject.art,
+        completion: subject.progress ?? undefined,
+        href: `${coursePath}?subject=${encodeURIComponent(subject.id)}`,
+        action: "View subject",
+        canContinue: false,
+      }));
+    }
+
+    const record = progress?.courses.find((item) => item.courseId === course.courseId);
+    const completion = record && record.totalLessons > 0 ? Math.round(record.completionPercent) : undefined;
+    const lesson = session?.next?.lesson;
+    const canContinue = Boolean(course !== current && course.access.canOpen && lesson?.playbackAvailable);
+    const preset = getCourseVisualPreset(course);
+    const approvedArt = preset.key === "cardiology" || preset.key === "histology" ? preset.key : undefined;
+    return [{
+      key: course.courseId,
+      title: course.title,
+      subtitle: `${course.academicLevel.title} · ${course.academicSemester.title}`,
+      image: approvedArt ? studentUiAssets.modules[approvedArt] : preset.image,
+      art: approvedArt ?? preset.key,
+      approvedArt,
+      completion,
+      href: canContinue && lesson ? `${coursePath}/lessons/${lesson.lessonId}` : coursePath,
+      action: canContinue ? lesson?.progressStatus === "in_progress" ? "Continue" : "Start session" : "View course",
+      canContinue,
+    }];
+  }).slice(0, 3);
+  const modules = sessions.filter(({ course }) => course.cataloguePresentation === "module_based");
+  const loadingSubjects = modules.some(({ course, query }) => !course.subjectSections && query.isPending);
+  const failedSubjects = modules.some(({ course, query }) => !course.subjectSections && query.isError);
   return <section className="home-follow-up" aria-labelledby="home-follow-up-title">
     <header className="home-panel-heading home-follow-up__heading">
       <h2 id="home-follow-up-title">Continue Learning</h2>
@@ -88,36 +143,29 @@ export function HomeCourseFollowUp({ courses, sessions, currentCourseId, progres
         {actions}
       </div>
     </header>
-    {displayed.length === 0 ? <p className="home-card home-card-message">No enrolled courses yet.</p> : <div className="home-follow-up__cards">
-      {displayed.map((course) => {
-        const record = progress?.courses.find((item) => item.courseId === course.courseId);
-        const completion = record && record.totalLessons > 0 ? Math.round(record.completionPercent) : undefined;
-        const next = sessions.find((item) => item.course.courseId === course.courseId)?.next;
-        const lesson = next?.lesson;
-        const canContinue = course !== current && course.access.canOpen && lesson?.playbackAvailable;
-        const coursePath = `/my-courses/${course.courseId}`;
-        const action = canContinue ? lesson.progressStatus === "in_progress" ? "Continue" : "Start session"
-          : course.unitLabel === "Module" ? "View module" : "View course";
-        const preset = getCourseVisualPreset(course);
-        const approvedArt = course.unitLabel === "Module" && /^basics[ -]+1$/i.test(course.title.trim())
-          ? "basics" : preset.key === "cardiology" || preset.key === "histology" ? preset.key : undefined;
-        return <article className="home-card home-course" key={course.courseId}>
-          <div className="home-course__image" data-art={approvedArt ?? preset.key} data-approved-art={approvedArt}>
-            <img src={approvedArt ? studentUiAssets.modules[approvedArt] : preset.image} alt="" loading="lazy" />
+    {displayed.length === 0 ? (
+      <p className="home-card home-card-message" role={failedSubjects ? "alert" : "status"}>
+        {loadingSubjects ? "Loading subjects…" : failedSubjects ? "Subjects could not be loaded."
+          : modules.length > 0 ? "No subjects have been added to your modules yet." : "No enrolled courses yet."}
+      </p>
+    ) : <div className="home-follow-up__cards">
+      {displayed.map(({ key, title, subtitle, image, art, approvedArt, completion, href, action, canContinue }) => (
+        <article className="home-card home-course" key={key}>
+          <div className="home-course__image" data-art={art} data-approved-art={approvedArt}>
+            <img src={image} alt="" loading="lazy" />
           </div>
           <div className="home-course__copy">
-            <h3>{course.title}</h3>
-            <p>{course.academicLevel.title} · {course.academicSemester.title}</p>
+            <h3 title={title}>{title}</h3>
+            <p>{subtitle}</p>
             {completion === undefined ? <small>Progress unavailable</small> : <div className="home-course__progress">
-              <progress value={completion} max={100} aria-label={`${course.title} progress`} /><small>{completion}%</small>
+              <progress value={completion} max={100} aria-label={`${title} progress`} /><small>{completion}%</small>
             </div>}
-            <Link className="home-course__action" to={canContinue ? `${coursePath}/lessons/${lesson.lessonId}` : coursePath}
-              aria-label={`${action}: ${course.title}`}>
+            <Link className="home-course__action" to={href} aria-label={`${action}: ${title}`}>
               {canContinue ? <Play size={14} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />} {action}
             </Link>
           </div>
-        </article>;
-      })}
+        </article>
+      ))}
     </div>}
   </section>;
 }

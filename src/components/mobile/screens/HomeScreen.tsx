@@ -1,4 +1,4 @@
-import { HomeProgress, HomeShortcuts, HomeUpcomingAssignments, HomeWeeklyGoal } from "../../../features/student/components/DashboardBento/HomePanels";
+import { HomeCourseFollowUp, HomeProgress, HomeShortcuts, HomeUpcomingAssignments, HomeWeeklyGoal } from "../../../features/student/components/DashboardBento/HomePanels";
 import { YourStreak } from "../../../features/student/components/YourStreak";
 import { SearchBar } from "../../ui/SearchBar";
 import { useNextSessions } from "../../../features/student/hooks/useNextSessions";
@@ -119,8 +119,9 @@ export const HomeScreen: React.FC = () => {
           <HomeShortcuts onOpenAssignments={handleOpenAssignments} />
           <div className="home-search"><SearchBar /></div>
 
-          {/* 4. My Courses Section */}
-          <section aria-label="My Courses">
+          {nextSessions.some(({ course }) => course.cataloguePresentation === "module_based") ? (
+            <HomeCourseFollowUp courses={coursesQuery.data ?? []} sessions={nextSessions} currentCourseId={active?.course.courseId} progress={progress} />
+          ) : <section aria-label="My Courses">
             <SectionHeader
               title="My Courses"
               actionLabel="View all"
@@ -138,7 +139,7 @@ export const HomeScreen: React.FC = () => {
               ))}
               {!coursesQuery.isLoading && !coursesQuery.isError && courses.length === 0 && <p className="text-xs text-slate-500">No enrolled courses yet.</p>}
             </div>
-          </section>
+          </section>}
 
           <HomeWeeklyGoal mobile progress={progress} loading={progressQuery.isLoading} error={progressQuery.isError} retry={() => void progressQuery.refetch()} />
           <div className="home-streak"><YourStreak title="Study Streak" activityDays={progress?.weekDays} trophySrc={studentUiAssets.features.trophy} flameSrc={studentUiAssets.features.flame} /></div>
