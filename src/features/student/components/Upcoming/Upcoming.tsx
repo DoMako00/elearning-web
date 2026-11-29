@@ -42,6 +42,7 @@ function renderItemIcon(type?: string) {
 
 export function Upcoming({
   title = 'Upcoming',
+  description,
   count,
   items = DEFAULT_ITEMS,
   onViewCalendar,
@@ -120,7 +121,12 @@ export function Upcoming({
       {/* ── Header ── */}
 
       <div className="upcoming-header">
-        <h2 className="upcoming-title">{title}</h2>
+        {description ? (
+          <div className="min-w-0">
+            <h2 className="upcoming-title">{title}</h2>
+            <p className="home-session-context">{description}</p>
+          </div>
+        ) : <h2 className="upcoming-title">{title}</h2>}
         <div className="upcoming-header-actions">
           {items.length > 2 && (
             <div className="upcoming-nav-group" aria-label="Carousel navigation">

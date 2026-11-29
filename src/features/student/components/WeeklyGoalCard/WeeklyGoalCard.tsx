@@ -127,6 +127,9 @@ function SetGoalPrompt({ onSet, saving, disabled }: { onSet: (lessons: number) =
 }
 
 export function WeeklyGoalCard({
+  summary,
+  headingArtwork,
+  compact = false,
   completedLessons,
   targetLessons,
   completedDays,
@@ -166,10 +169,10 @@ export function WeeklyGoalCard({
 
       <header className="weekly-goal-header flex h-8 shrink-0 items-center justify-between">
         <div className="weekly-goal-heading">
-          <span className="weekly-goal-heading__icon" aria-hidden="true"><CalendarDays /></span>
+          <span className="weekly-goal-heading__icon" aria-hidden="true">{headingArtwork ? <img src={headingArtwork} alt="" /> : compact ? <Target /> : <CalendarDays />}</span>
           <div className="weekly-goal-heading__copy">
             <h2 className="text-base font-semibold leading-[1.2] text-(--color-text-primary)">Weekly Goal</h2>
-            <span>YOUR ROUTINE</span>
+            <span>{compact ? "Completed lessons this week" : "YOUR ROUTINE"}</span>
           </div>
         </div>
         {hasGoal && (
@@ -199,11 +202,16 @@ export function WeeklyGoalCard({
         </div>
       ) : !hasGoal ? (
         <div className="weekly-goal-body weekly-goal-body--setup flex min-h-0 flex-1 flex-col items-center justify-between">
-          <SetGoalPrompt onSet={handleFirstGoalSet} saving={saving} disabled={loading} />
+          {compact ? (
+            <button type="button" className="weekly-goal-setup__cta" disabled={saving} onClick={() => setIsModalOpen(true)}>
+              <Target size={16} aria-hidden="true" /> Set weekly goal
+            </button>
+          ) : <SetGoalPrompt onSet={handleFirstGoalSet} saving={saving} disabled={loading} />}
           {error ? <p className="mt-2 text-xs text-rose-700" role="alert">{error}</p> : null}
         </div>
       ) : (
         <>
+          {summary ?? <>
           <div className="weekly-goal-body weekly-goal-body--summary flex min-h-0 flex-1 items-center pt-3">
             <WeeklyGoalRing
               percentage={percentage}
@@ -241,11 +249,12 @@ export function WeeklyGoalCard({
             ))}
           </div>
           {completedDays ? null : <p className="sr-only" role="status">Daily study activity is unavailable.</p>}
+          </>}
           {error ? <p className="mt-2 text-xs text-rose-700" role="alert">{error}</p> : null}
         </>
       )}
 
-      {/* Edit Goal Modal (only shown after goal is set) */}
+      {/* Weekly lesson goal editor */}
       {isModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs animate-in fade-in duration-150"

@@ -33,7 +33,7 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
 
   // Determine breadcrumb labels
   let breadcrumbCategory = "LEARNING SPACE";
-  let breadcrumbTitle = "Dashboard";
+  let breadcrumbTitle = isHome ? "Home" : "Dashboard";
 
   if (isProfile) {
     breadcrumbCategory = "STUDENT ACCOUNT";
@@ -82,6 +82,7 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
   return (
     <div
       className="grid h-dvh min-h-0 w-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] overflow-hidden bg-(--color-bg)"
+      data-student-portal
       data-app-shell
       aria-busy="true"
       aria-label="Loading student application"
@@ -193,38 +194,28 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
         >
           {/* Header */}
           <header
-            className={`student-dashboard__header${isHome ? " student-dashboard__header--home" : ""}`}
+            className="student-dashboard__header"
             aria-label="Loading dashboard header"
           >
-            {/* Breadcrumb Skeleton */}
+            {!isHome && <Skeleton width={44} height={44} borderRadius={12} className="shrink-0" />}
             <div className="student-dashboard__breadcrumb-area">
               <div className="flex items-center gap-2.5">
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#087f55]">
+                {(isCourseOverview || isLessonPlayer || isAssignmentDetail) && <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#087f55]">
                   {breadcrumbCategory}
-                </span>
-                <span className="text-[#8ca097]" aria-hidden="true">/</span>
+                </span>}
+                {(isCourseOverview || isLessonPlayer || isAssignmentDetail) && <span className="text-[#8ca097]" aria-hidden="true">/</span>}
                 <span className="text-[18px] sm:text-[22px] font-bold text-slate-900 tracking-tight">
                   {breadcrumbTitle}
                 </span>
               </div>
             </div>
 
-            {/* Centered Search Bar on Home */}
-            {isHome && (
-              <div className="student-dashboard__search">
-                <SearchBar
-                  placeholder="Search courses, topics or skills..."
-                  isLoading={true}
-                />
-              </div>
-            )}
-
+            {isHome && <div className="student-dashboard__search-slot"><SearchBar isLoading /></div>}
             {/* Header Right Actions */}
             <div className="student-dashboard__actions">
               <div className="flex items-center gap-3 sm:gap-4">
                 <Skeleton width={36} height={36} circle />
-                <Skeleton width={110} height={42} borderRadius={999} />
-                <Skeleton width={44} height={44} circle />
+                <Skeleton width={36} height={36} circle />
               </div>
             </div>
           </header>

@@ -1,4 +1,9 @@
+import type { ReactNode } from "react";
+
 export interface WeeklyGoalCardProps {
+  summary?: ReactNode;
+  headingArtwork?: string;
+  compact?: boolean;
   completedLessons?: number;
   targetLessons?: number | null;
   completedDays?: boolean[];

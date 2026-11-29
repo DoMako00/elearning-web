@@ -11,6 +11,7 @@ export interface UpcomingProps {
   actionMessage?: string | null;
   onOpenItem?: (item: UpcomingItem) => void;
   title?: string;
+  description?: string;
   count?: number;
   items?: UpcomingItem[];
   onViewCalendar?: () => void;

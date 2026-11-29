@@ -1,8 +1,9 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, ChevronLeft, ChevronDown, Leaf } from "lucide-react";
+import { ChevronLeft, ChevronDown, Leaf } from "lucide-react";
 import { XPPill } from "./common/XPPill";
 import { useBrand } from "../../app/providers/BrandProvider";
+import { greenStudentUi } from "../../features/student/ui/studentUiAssets";
 import { useStudentNotifications } from "../../features/student/api/useStudentNotifications";
 import { useStudentProfile } from "../../features/student/api/useStudentLearning";
 import { useOptionalScreenStack } from "./ScreenStack";
@@ -54,7 +55,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
   const canGoBack = variant === "main" && Boolean(screenStack?.canPop);
   return (
     <header
-      className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-100/90 shadow-2xs select-none"
+      className="mobile-topbar sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md border-b border-slate-100/90 shadow-2xs select-none"
       style={{
         paddingTop: "max(0.5rem, env(safe-area-inset-top, 0px))",
       }}
@@ -82,11 +83,12 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
                   <Leaf className="w-3 h-3" strokeWidth={2.2} />
                 </span>
               )}
-              {!brand.logoUrl ? (
+              {(!brand.logoUrl || title) ? (
                 <span className="mobile-topbar-wordmark text-sm font-extrabold text-slate-900 tracking-tight">
                   {brand.name}
                 </span>
               ) : null}
+              {title && <h1 className="mobile-topbar-page-title truncate">{title}</h1>}
             </div>
 
             {/* Right: Bell, XPPill, Avatar */}
@@ -97,7 +99,7 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
                 aria-label={showUnread && unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
                 className="mobile-topbar-bell relative min-w-11 min-h-11 inline-flex items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-600"
               >
-                <Bell className="w-4 h-4" strokeWidth={1.9} aria-hidden="true" />
+                <img className="student-notification-art" src={greenStudentUi.notifications} alt="" />
                 {showUnread && (
                   <span
                     className="bell-dot absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"

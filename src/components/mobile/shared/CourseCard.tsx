@@ -19,6 +19,7 @@ export interface CourseCardProps {
   layout?: "compact" | "full";
   onClick?: () => void;
   className?: string;
+  progressAvailable?: boolean;
 }
 
 export const CourseCard: React.FC<CourseCardProps> = ({
@@ -26,6 +27,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
   layout = "compact",
   onClick,
   className = "",
+  progressAvailable = true,
 }) => {
   const { isSaved, toggleSaved } = useSavedItems();
   const saved = isSaved(course.id);
@@ -92,7 +94,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
           </div>
 
           {/* Progress row: X of Y documents + percentage */}
-          <div className="mt-2.5">
+          {progressAvailable ? <div className="mt-2.5">
             <div className="flex items-center justify-between text-[11px] text-slate-600 font-semibold mb-1">
               <span className="flex items-center gap-1.5 truncate">
                 <FileText className="w-3.5 h-3.5 text-emerald-600 shrink-0" strokeWidth={2} />
@@ -108,7 +110,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
                 style={{ width: `${percentage}%` }}
               />
             </div>
-          </div>
+          </div> : <p className="mt-2.5 text-xs text-slate-500">Progress unavailable</p>}
 
           {/* Bottom row: Last opened + circular arrow button */}
           <div className="mt-2.5 pt-1.5 flex items-center justify-between gap-2">
@@ -169,7 +171,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
           </p>
         </div>
 
-        <div className="mt-3">
+        {progressAvailable ? <div className="mt-3">
           <div className="flex items-center justify-between text-[10px] text-slate-500 font-semibold mb-1">
             <span className="flex items-center gap-1 truncate">
               <FileText className="w-3 h-3 text-emerald-600 shrink-0" />
@@ -185,7 +187,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({
               style={{ width: `${percentage}%` }}
             />
           </div>
-        </div>
+        </div> : <p className="mt-3 text-xs text-slate-500">Progress unavailable</p>}
       </div>
     </div>
   );

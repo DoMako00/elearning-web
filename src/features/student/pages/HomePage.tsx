@@ -18,7 +18,7 @@ function DashboardErrorState({ error, onRetry }: { error?: ClassifiedStudentApiE
     <section className="dashboard-feedback dashboard-feedback--error" aria-labelledby="dashboard-error-title" role="alert">
       <span className="dashboard-feedback__error-icon" aria-hidden="true"><AlertCircle /></span>
       <div>
-        <h1 id="dashboard-error-title">{error && error.kind !== "unavailable" ? error.title : "We couldn’t load your learning dashboard"}</h1>
+        <h2 id="dashboard-error-title">{error && error.kind !== "unavailable" ? error.title : "We couldn’t load your learning dashboard"}</h2>
         <p>{error?.message ?? "Please check your connection and try again."}</p>
       </div>
       {retryable ? <button type="button" onClick={onRetry}><RefreshCw aria-hidden="true" /><span>Try again</span></button> : null}
@@ -32,16 +32,6 @@ export function HomePage() {
 
   if (status === "loading") return <DashboardLoadingState />;
   if (status === "error") return <DashboardErrorState error={error} onRetry={retry} />;
-
-  if (auth.status === "authenticated") {
-    // New Students still need the real assignment, recommendation, and zero-progress widgets.
-    return <DashboardBento courses={courses} />;
-  }
-
-  return (
-    <EmptyLearningState
-      topics={courses.map((course: { title: string }) => course.title)}
-      isAuthenticated={false}
-    />
-  );
+  if (auth.status === "authenticated") return <DashboardBento courses={courses} />;
+  return <EmptyLearningState topics={courses.map((course) => course.title)} isAuthenticated={false} />;
 }

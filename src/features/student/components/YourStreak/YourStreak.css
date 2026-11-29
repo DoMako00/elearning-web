@@ -315,3 +315,17 @@
     font-size: 15px;
   }
 }
+
+.home-streak__week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); width: min(100%, 290px); gap: 3px; margin: 8px 0 0; padding: 0; list-style: none; }
+.home-streak__week li { display: grid; justify-items: center; gap: 3px; font-size: 10px; color: var(--student-text-secondary); }
+.home-streak__day {
+  display: grid;
+  width: clamp(17px, 1.2vw, 23px);
+  height: clamp(17px, 1.2vw, 23px);
+  place-items: center;
+  border: 1px solid var(--student-card-border);
+  border-radius: 50%;
+  background: var(--student-card-surface);
+}
+.home-streak__day[data-active="true"] { background: var(--student-progress-fill); color: var(--student-nav-active-text); }
+.home-streak__day svg { width: 12px; height: 12px; }

@@ -8,14 +8,18 @@ import type { YourStreakProps } from "./your-streak.types";
 import "./YourStreak.css";
 
 export function YourStreak({
+  title = "Your Streak",
   streakDays,
   completedMilestones,
   totalMilestones,
+  activityDays,
   message = "Consistency is the key to mastery!",
   trophySrc = trophyAsset,
+  flameSrc = fireAsset,
   onViewBadges,
 }: YourStreakProps) {
   const titleId = useId();
+  const weekDay = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" });
   const navigate = useNavigate();
   const [showTooltip, setShowTooltip] = useState(false);
   const gamification = useContext(GamificationContext);
@@ -42,8 +46,10 @@ export function YourStreak({
           onMouseEnter={() => setShowTooltip(true)}
           onMouseLeave={() => setShowTooltip(false)}
         >
-          <img className="your-streak-fire transition-transform hover:scale-110" src={fireAsset} alt="" aria-hidden="true" />
-          <h2 id={titleId}>Your Streak</h2>
+          <span className="your-streak-fire-frame" aria-hidden="true">
+            <img className="your-streak-fire transition-transform hover:scale-110" src={flameSrc} alt="" />
+          </span>
+          <h2 id={titleId}>{title}</h2>
 
           {/* Interactive Streak Rules Tooltip */}
           {showTooltip && (
@@ -91,7 +97,17 @@ export function YourStreak({
           })}
         </div>
 
-        <p className="your-streak-message">{message}</p>
+        {activityDays?.length ? (
+          <ul className="home-streak__week" aria-label="Recorded learning activity this week">
+            {activityDays.map(({ date, completedLessons }) => {
+              const label = weekDay.format(new Date(`${date}T00:00:00Z`));
+              return <li key={date} aria-label={`${label}: ${completedLessons} completed lessons`}>
+                <span className="home-streak__day" data-active={completedLessons > 0} aria-hidden="true">{completedLessons > 0 && <Check />}</span>
+                <span aria-hidden="true">{label.slice(0, 1)}</span>
+              </li>;
+            })}
+          </ul>
+        ) : <p className="your-streak-message">{message}</p>}
       </div>
 
       <div className="your-streak-right">

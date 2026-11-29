@@ -1,0 +1,203 @@
+import type { ReactNode } from "react";
+import { ArrowRight, ChevronRight, Play } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ProgressRing } from "../../../../components/ui/ProgressRing";
+import { canViewCourseDetails, type StudentCourseItem } from "../../api/studentCoursesApi";
+import type { StudentProgressSnapshotDto } from "../../api/studentLearningApi";
+import { useStudentAssignments } from "../../api/useStudentAssignments";
+import { isAssignmentSubmissionWindowOpen, studentAssignmentStatus } from "../../api/studentAssignmentMapper";
+import type { useNextSessions } from "../../hooks/useNextSessions";
+import { MobileWeeklyStudyGoal } from "../../../../components/mobile/shared/MobileWeeklyStudyGoal";
+import { WeeklyGoalCard } from "../WeeklyGoalCard";
+import { useSetWeeklyLessonGoal, useStudentLearningPreferences } from "../../api/useStudentLearning";
+import { getCourseVisualPreset } from "../../../../components/ui/CourseLibrary/courses.data";
+
+import { greenStudentUi, studentUiAssets } from "../../ui/studentUiAssets";
+
+const destinations = [
+  { title: "My Courses", detail: "Your learning library", to: "/my-courses", tone: "accent" },
+  { title: "Assignments", detail: "Review your coursework", to: "/assignments", tone: "amber" },
+  { title: "Calendar", detail: "View your schedule", to: "/calendar", tone: "blue" },
+  { title: "Explore", detail: "Browse available courses", to: "/explore", tone: "violet" },
+] as const;
+
+function HomeArtwork({ src }: { src: string }) {
+  return <img className="home-panel-art" src={src} alt="" />;
+}
+
+export function HomeShortcuts({ onOpenAssignments }: { onOpenAssignments?: () => void }) {
+  return <nav className="home-shortcuts" aria-label="Quick navigation">
+    {destinations.map(({ title, detail, to, tone }) => {
+      const contents = <><HomeArtwork src={greenStudentUi.actions[to]} /><span><strong>{title}</strong><small>{detail}</small></span><ChevronRight size={16} aria-hidden="true" /></>;
+      return to === "/assignments" && onOpenAssignments
+        ? <button key={to} type="button" className="home-card home-shortcut" data-tone={tone} onClick={onOpenAssignments}>{contents}</button>
+        : <Link key={to} className="home-card home-shortcut" data-tone={tone} to={to}>{contents}</Link>;
+    })}
+  </nav>;
+}
+
+export function HomeProgress({ courses, progress, loading, error, onRetry }: {
+  courses?: readonly StudentCourseItem[];
+  progress?: StudentProgressSnapshotDto;
+  loading: boolean;
+  error: boolean;
+  onRetry: () => void;
+}) {
+  const completion = progress && progress.totalLessons > 0 ? Math.round(progress.completionPercent) : undefined;
+  return <section className="home-card home-progress" aria-labelledby="home-progress-title">
+    <header className="home-panel-heading">
+      <div><h2 id="home-progress-title">Your Progress</h2><p>Overall lesson completion</p></div>
+      <Link className="home-text-link" to="/profile?tab=activity" aria-label="View learning progress"><ArrowRight size={18} aria-hidden="true" /></Link>
+    </header>
+    <div className="home-progress__body">
+      <div className="home-progress__ring">
+        <ProgressRing size={156} radius={70} percentage={completion ?? 0} strokeWidth={16}
+          trackColor="var(--student-progress-track)" progressColor="var(--student-progress-fill)"
+          ariaLabel={completion === undefined ? "Overall progress unavailable" : `Overall completion: ${completion}%`} />
+        <div className="home-progress__ring-copy" aria-hidden="true">
+          <strong>{completion === undefined ? "—" : `${completion}%`}</strong>
+          {completion !== undefined && <small>Completed</small>}
+        </div>
+      </div>
+      {loading && !progress ? <p role="status">Loading progress…</p>
+        : error && !progress ? <div role="alert"><p>Progress could not be loaded.</p><button type="button" className="home-text-link" onClick={onRetry}>Try again</button></div>
+        : <dl className="home-progress__stats">
+          {courses && <div><HomeArtwork src={greenStudentUi.navigation["/my-courses"]} /><dt>Enrolled courses</dt><dd>{courses.filter(canViewCourseDetails).length}</dd></div>}
+          {progress && <div><HomeArtwork src={greenStudentUi.navigation["/assignments"]} /><dt>Lessons completed</dt><dd>{progress.totalCompletedLessons}</dd></div>}
+          {progress && <div><HomeArtwork src={greenStudentUi.navigation["/calendar"]} /><dt>Lessons this week</dt><dd>{progress.weeklyCompletedLessons}</dd></div>}
+        </dl>}
+    </div>
+  </section>;
+}
+
+export function HomeCourseFollowUp({ courses, sessions, currentCourseId, progress, actions }: {
+  courses: readonly StudentCourseItem[];
+  sessions: ReturnType<typeof useNextSessions>;
+  currentCourseId?: string;
+  actions?: ReactNode;
+  progress?: StudentProgressSnapshotDto;
+}) {
+  const enrolled = courses.filter(canViewCourseDetails);
+  const current = enrolled.find((course) => course.courseId === currentCourseId);
+  const displayed = (current ? [current, ...enrolled.filter((course) => course !== current)] : enrolled).slice(0, 3);
+  return <section className="home-follow-up" aria-labelledby="home-follow-up-title">
+    <header className="home-panel-heading home-follow-up__heading">
+      <h2 id="home-follow-up-title">Continue Learning</h2>
+      <div className="home-follow-up__actions">
+        <Link className="home-text-link" to="/my-courses">View all courses <ArrowRight size={16} aria-hidden="true" /></Link>
+        {actions}
+      </div>
+    </header>
+    {displayed.length === 0 ? <p className="home-card home-card-message">No enrolled courses yet.</p> : <div className="home-follow-up__cards">
+      {displayed.map((course) => {
+        const record = progress?.courses.find((item) => item.courseId === course.courseId);
+        const completion = record && record.totalLessons > 0 ? Math.round(record.completionPercent) : undefined;
+        const next = sessions.find((item) => item.course.courseId === course.courseId)?.next;
+        const lesson = next?.lesson;
+        const canContinue = course !== current && course.access.canOpen && lesson?.playbackAvailable;
+        const coursePath = `/my-courses/${course.courseId}`;
+        const action = canContinue ? lesson.progressStatus === "in_progress" ? "Continue" : "Start session"
+          : course.unitLabel === "Module" ? "View module" : "View course";
+        const preset = getCourseVisualPreset(course);
+        const approvedArt = course.unitLabel === "Module" && /^basics[ -]+1$/i.test(course.title.trim())
+          ? "basics" : preset.key === "cardiology" || preset.key === "histology" ? preset.key : undefined;
+        return <article className="home-card home-course" key={course.courseId}>
+          <div className="home-course__image" data-art={approvedArt ?? preset.key} data-approved-art={approvedArt}>
+            <img src={approvedArt ? studentUiAssets.modules[approvedArt] : preset.image} alt="" loading="lazy" />
+          </div>
+          <div className="home-course__copy">
+            <h3>{course.title}</h3>
+            <p>{course.academicLevel.title} · {course.academicSemester.title}</p>
+            {completion === undefined ? <small>Progress unavailable</small> : <div className="home-course__progress">
+              <progress value={completion} max={100} aria-label={`${course.title} progress`} /><small>{completion}%</small>
+            </div>}
+            <Link className="home-course__action" to={canContinue ? `${coursePath}/lessons/${lesson.lessonId}` : coursePath}
+              aria-label={`${action}: ${course.title}`}>
+              {canContinue ? <Play size={14} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />} {action}
+            </Link>
+          </div>
+        </article>;
+      })}
+    </div>}
+  </section>;
+}
+
+export function HomeUpcomingAssignments({ limit = 3 }: { limit?: number }) {
+  const { data, isLoading, isError } = useStudentAssignments();
+  const now = Date.now();
+  const upcoming = (data ?? []).flatMap((item) => {
+    const dueAt = item.dueAt ? Date.parse(item.dueAt) : Number.NaN;
+    const status = studentAssignmentStatus(item);
+    return Number.isFinite(dueAt) && dueAt > now && isAssignmentSubmissionWindowOpen(item, now) && (status === "not-started" || status === "in-progress")
+      ? [{ id: item.id, title: item.title, subject: item.courseTitle, dueAt }]
+      : [];
+  }).sort((a, b) => a.dueAt - b.dueAt).slice(0, limit);
+  const dateFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+
+  return <section className="home-card home-upcoming" aria-labelledby="home-upcoming-title">
+    <header className="home-panel-heading">
+      <HomeArtwork src={greenStudentUi.navigation["/assignments"]} /><div><h2 id="home-upcoming-title">Upcoming Assignments</h2>
+        {!isLoading && upcoming.length > 0 && <p>Next {upcoming.length === 1 ? "deadline" : `${upcoming.length} deadlines`}</p>}
+      </div>
+      <Link className="home-text-link home-upcoming__all" to="/assignments" aria-label="View assignments"><ArrowRight size={18} aria-hidden="true" /></Link>
+    </header>
+    {isLoading ? <p role="status">Loading assignments…</p>
+      : isError && !data ? <p role="alert">Assignments could not be loaded.</p>
+      : upcoming.length === 0 ? <p>No upcoming deadlines.</p>
+      : <ul>{upcoming.map((item) => {
+        const subject = item.subject ?? "";
+        const artwork = /\b(respiratory|pulmonary)\b/i.test(subject) ? studentUiAssets.features.respiratory
+          : /\b(neuro\w*|brain)\b/i.test(subject) ? studentUiAssets.features.neuroscience
+            : greenStudentUi.navigation["/assignments"];
+        return <li key={item.id}>
+          <Link to={`/assignments/${item.id}`}><HomeArtwork src={artwork} /><span>{item.title}</span><time dateTime={new Date(item.dueAt).toISOString()}>Due {dateFormat.format(item.dueAt)}</time><ChevronRight size={15} aria-hidden="true" /></Link>
+        </li>;
+      })}</ul>}
+  </section>;
+}
+
+export function HomeWeeklyGoal({ progress, loading, error, retry, mobile = false }: {
+  progress?: StudentProgressSnapshotDto;
+  loading: boolean;
+  error: boolean;
+  retry: () => void;
+  mobile?: boolean;
+}) {
+  const preferences = useStudentLearningPreferences();
+  const save = useSetWeeklyLessonGoal();
+  const goal = preferences.data?.weeklyLessonGoal ?? null;
+  const completed = progress?.weeklyCompletedLessons;
+  const percent = completed !== undefined && goal !== null ? Math.round(100 * completed / goal) : null;
+  const loadError = preferences.isError && !preferences.data ? "Your weekly goal couldn't be loaded."
+    : error && !progress ? "Weekly learning activity couldn't be loaded." : null;
+
+  return <div className="home-weekly">
+    <WeeklyGoalCard
+      compact={!mobile}
+      headingArtwork={studentUiAssets.features.goal}
+      summary={mobile && progress ? <div className="home-weekly__mobile-summary">
+        <MobileWeeklyStudyGoal completedLessons={progress.weeklyCompletedLessons}
+          targetLessons={goal} weekDays={progress.weekDays}
+          currentDate={new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date())} />
+      </div> : percent !== null ? <div className="home-weekly__desktop-summary">
+        <div><p><strong>{completed}</strong> / {goal} lessons</p>
+          <span className={percent >= 100 ? "weekly-goal-ring--pulse" : undefined}>{percent}%</span>
+        </div>
+        <div className="weekly-goal-progress" role="progressbar" aria-label="Weekly lesson goal progress"
+          aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, percent)}>
+          <span style={{ width: `${Math.min(100, percent)}%` }} />
+        </div>
+      </div> : undefined}
+      completedLessons={completed}
+      targetLessons={goal}
+      loading={loading || preferences.isLoading}
+      loadError={loadError}
+      onRetry={() => { retry(); void preferences.refetch(); }}
+      saving={save.isPending}
+      error={save.error ? "Weekly goal could not be saved. Refresh and try again." : null}
+      onGoalSet={(lessons) => {
+        if (preferences.data) save.mutate({ weeklyLessonGoal: lessons, expectedVersion: preferences.data.version });
+      }}
+    />
+  </div>;
+}

@@ -6,5 +6,11 @@ import "./student-shell.css";
 
 /* Everything the signed-in student area needs, loaded as one chunk after authentication so the sign-in page stays light. */
 export default function StudentShell() {
-  return <StudentScopeProvider><StudentRouteProviders><StudentLayout /></StudentRouteProviders></StudentScopeProvider>;
+  return (
+    <StudentScopeProvider>
+      <StudentRouteProviders>
+        <div data-student-portal><StudentLayout /></div>
+      </StudentRouteProviders>
+    </StudentScopeProvider>
+  );
 }

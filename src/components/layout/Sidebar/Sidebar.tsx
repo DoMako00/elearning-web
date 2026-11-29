@@ -11,6 +11,7 @@ import {
   secondarySidebarItems,
   sidebarProfile,
 } from "./sidebar.config";
+import { greenStudentUi } from "../../../features/student/ui/studentUiAssets";
 import "./Sidebar.css";
 
 function getDisplayName(emailOrName: string | null | undefined) {
@@ -35,7 +36,7 @@ function getInitials(name: string) {
   return initials || sidebarProfile.initials;
 }
 
-export function Sidebar() {
+export function Sidebar({ collapsed }: { collapsed: boolean }) {
   const { brand } = useBrand();
   const navigate = useNavigate();
   const location = useLocation();
@@ -58,10 +59,16 @@ export function Sidebar() {
     <aside
       className="student-sidebar flex h-full min-h-0 flex-col bg-(--color-surface) px-(--sidebar-gutter) pb-3.75"
       aria-label="Student navigation"
+      id="student-sidebar"
       data-sidebar
+      data-collapsed={collapsed}
     >
+      <div className="sidebar-decoration" aria-hidden="true">
+        <img className="sidebar-decoration__waves" src={greenStudentUi.sidebarWaves} alt="" />
+        <img className="sidebar-decoration__ecg" src={greenStudentUi.sidebarEcg} alt="" />
+      </div>
       <div className="sidebar-brand-wrapper">
-        <div className={`sidebar-brand flex shrink-0 items-center ${brand.logoUrl ? "h-16 px-3.75" : "h-10 gap-3 px-3.75"}`}>
+        <div className="sidebar-brand flex shrink-0 items-center gap-3">
           {brand.logoUrl ? (
             <BrandLogo brandName={brand.name} src={brand.logoUrl} className="sidebar-brand-logo" />
           ) : (
@@ -69,11 +76,9 @@ export function Sidebar() {
               <span className="sidebar-brand-mark grid size-8 place-items-center rounded-2.25 bg-(--color-brand-hover) text-white">
                 <Leaf className="size-5" strokeWidth={2} aria-hidden="true" />
               </span>
-              <span className="sidebar-brand-name truncate text-19px font-semibold text-(--color-text-primary)">
-                {brand.name}
-              </span>
             </>
           )}
+          <span className="sidebar-brand-name truncate text-base font-bold text-(--color-text-primary)">{brand.name}</span>
         </div>
       </div>
 

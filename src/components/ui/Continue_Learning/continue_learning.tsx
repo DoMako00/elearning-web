@@ -1,7 +1,7 @@
 import { canViewCourseDetails } from "../../../features/student/api/studentCoursesApi";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MoreHorizontal, Bookmark, Play, RefreshCw, ExternalLink, X, Check } from "lucide-react";
+import { MoreHorizontal, Bookmark, Play, ArrowRight, RefreshCw, ExternalLink, X, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "../../../hooks/useToast";
 import { ToastNotification } from "../ToastNotification";
@@ -9,6 +9,7 @@ import type { StudentCourseItem } from "../../../features/student/api/studentCou
 import type { StudentProgressSnapshotDto } from "../../../features/student/api/studentLearningApi";
 import { useStudentSavedCourses, useToggleStudentSavedCourse } from "../../../features/student/api/useStudentLearning";
 import { getCourseVisualPreset } from "../CourseLibrary/courses.data";
+import { greenStudentUi } from "../../../features/student/ui/studentUiAssets";
 import "./index.css";
 
 interface CourseOption {
@@ -35,6 +36,8 @@ interface ContinueLearningProps {
   onActiveCourseChange?: (courseId: string) => void;
   activeSession?: {courseId: string; lessonId: string; title: string; number: number; canStart: boolean} | null;
   onContinue?: () => void;
+  preferredCourseId?: string;
+  welcome?: { name?: string; coursesLoading?: boolean; coursesError?: boolean; onCoursesRetry?: () => void };
 }
 
 function imageForCourse(course: StudentCourseItem) {
@@ -53,11 +56,9 @@ function toCourseOption(course: StudentCourseItem, progress: StudentProgressSnap
     id: course.courseId,
     name: course.title,
     subtitle: `${course.academicInstitution.name} • ${course.academicLevel.title} • ${course.academicSemester.title}`,
-    // A loaded snapshot without this course means no recorded progress (0%);
-    // no snapshot at all means progress is genuinely unavailable.
-    completedLessons: progress ? entry?.completedLessons ?? 0 : null,
-    totalLessons: entry?.totalLessons || course.lessonCount,
-    progressPercentage: progress ? Math.round(entry?.completionPercent ?? 0) : null,
+    completedLessons: entry?.completedLessons ?? null,
+    totalLessons: entry?.totalLessons ?? course.lessonCount,
+    progressPercentage: entry && entry.totalLessons > 0 ? Math.round(entry.completionPercent) : null,
     imageSrc: imageForCourse(course),
     route: course.access.canOpen && recent ? `/my-courses/${course.courseId}/lessons/${recent.lessonId}` : `/my-courses/${course.courseId}`,
     canOpen,
@@ -86,13 +87,16 @@ const ContinueLearning: React.FC<ContinueLearningProps> = ({
   onContinue,
   onActiveCourseChange,
   activeSession,
+  preferredCourseId,
+  welcome,
 }) => {
   const navigate = useNavigate();
   const enrolledCourses = useMemo(() => courses.filter(isEnrolledCourse), [courses]);
   const courseOptions = useMemo(() => orderedCourseOptions(enrolledCourses, progress), [enrolledCourses, progress]);
-  const preferredCourseId = courseOptions[0]?.id ?? "";
-  const [selectedCourseId, setSelectedCourseId] = useState(preferredCourseId);
-  const selectedCourse = courseOptions.find((course) => course.id === selectedCourseId) ?? courseOptions[0] ?? null;
+  const [selectedCourseId, setSelectedCourseId] = useState("");
+  const selectedCourse = courseOptions.find((course) => course.id === selectedCourseId)
+    ?? courseOptions.find((course) => course.id === preferredCourseId)
+    ?? courseOptions[0] ?? null;
   const session = activeSession?.courseId === selectedCourse?.id ? activeSession : null;
   const selectedRoute = session?.canStart ? `/my-courses/${session.courseId}/lessons/${session.lessonId}` : selectedCourse ? activeSession === undefined ? selectedCourse.route : `/my-courses/${selectedCourse.id}` : "/my-courses";
   useEffect(() => {if (selectedCourse) onActiveCourseChange?.(selectedCourse.id);},[selectedCourse?.id,onActiveCourseChange]);
@@ -102,11 +106,9 @@ const ContinueLearning: React.FC<ContinueLearningProps> = ({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSwitchModalOpen, setIsSwitchModalOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const modalCloseRef = useRef<HTMLButtonElement>(null);
   const { toastMessage, toastTone, showToast } = useToast();
-
-  useEffect(() => {
-    setSelectedCourseId((current) => current || preferredCourseId);
-  }, [preferredCourseId]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -119,6 +121,24 @@ const ContinueLearning: React.FC<ContinueLearningProps> = ({
       return () => document.removeEventListener("mousedown", handleClickOutside);
     }
   }, [isMenuOpen]);
+
+  const closeSwitchModal = () => {
+    setIsSwitchModalOpen(false);
+    menuTriggerRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!isMenuOpen && !isSwitchModalOpen) return;
+    if (isSwitchModalOpen) modalCloseRef.current?.focus();
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setIsMenuOpen(false);
+      setIsSwitchModalOpen(false);
+      menuTriggerRef.current?.focus();
+    }
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, [isMenuOpen, isSwitchModalOpen]);
 
   const handleContinue = () => {
     if (onContinue) {
@@ -141,81 +161,106 @@ const ContinueLearning: React.FC<ContinueLearningProps> = ({
   const handleSwitchCourse = (course: CourseOption) => {
     setSelectedCourseId(course.id);
     onActiveCourseChange?.(course.id);
-    setIsSwitchModalOpen(false);
+    closeSwitchModal();
     showToast(`Showing "${course.name}" in Continue Learning`, "info");
   };
 
+  const welcomeCopy = welcome && <div className="home-welcome__copy">
+    <p className="home-welcome__eyebrow">Welcome back{welcome.name ? <>, <strong>{welcome.name}</strong></> : null}</p>
+    <div className="home-welcome__message">
+      <h2 className="home-welcome__title">Keep Your Learning On Track</h2>
+      <p>Continue your studies, track your progress, and stay consistent with your semester plan.</p>
+    </div>
+  </div>;
+  const welcomeArt = welcome && (
+    <div className="home-welcome__art-frame" aria-hidden="true">
+      <img className="home-welcome__art" src={greenStudentUi.hero} alt="" fetchPriority="high" />
+    </div>
+  );
+
   if (!selectedCourse) {
     return (
-      <section className="continue-learning w-full max-w-(--card-max-width) font-sans">
+      <section className="continue-learning w-full max-w-(--card-max-width) font-sans" data-home-welcome={welcome ? "" : undefined}>
         <div className="continue-learning-card w-full bg-(--secondary-color) rounded-(--border-radius-card) border border-(--color-border-color) pt-(--card-padding-top) pb-(--card-padding-bottom) pl-(--card-padding-left) pr-(--card-padding-right) shadow-sm">
-          <h2 className="continue-learning-title text-section-title font-bold text-(--text-color-black) tracking-tight">
-            {title}
-          </h2>
-          <p className="continue-learning-course-subtitle">No enrolled courses are available yet.</p>
+          {welcomeCopy ?? <h2 className="continue-learning-title text-section-title font-bold text-(--text-color-black) tracking-tight">{title}</h2>}
+          <div className="home-welcome__empty">
+            {welcome?.coursesLoading ? <p role="status">Loading your modules…</p>
+              : welcome?.coursesError ? <>
+                <p role="alert">Your modules could not be loaded.</p>
+                <button type="button" className="home-primary-action" onClick={welcome.onCoursesRetry}>Try again</button>
+              </> : <>
+                <p className="continue-learning-course-subtitle">No enrolled courses are available yet.</p>
+                {welcome && <button type="button" className="home-primary-action" onClick={() => navigate("/explore")}>Explore courses</button>}
+              </>}
+          </div>
+          {welcomeArt}
         </div>
       </section>
     );
   }
 
+  const courseMenu = (
+    <div className="continue-learning-menu relative" ref={menuRef}>
+      <button
+        type="button"
+        ref={menuTriggerRef}
+        aria-label="More options"
+        aria-expanded={isMenuOpen}
+        aria-haspopup="true"
+        onClick={() => setIsMenuOpen((prev) => !prev)}
+        className="continue-learning-options w-11 h-11 rounded-(--border-radius) border border-(--color-border-color) flex items-center justify-center text-(--paragraphs) hover:bg-(--label-color-light-green) hover:text-(--text-color-black) transition-colors cursor-pointer"
+      >
+        <MoreHorizontal className="w-5 h-5" />
+      </button>
+
+      {isMenuOpen && (
+        <div
+          className="absolute right-0 top-12 z-30 w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl text-xs font-medium text-slate-700 animate-in fade-in slide-in-from-top-1 duration-150"
+          role="menu"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setIsMenuOpen(false);
+              setIsSwitchModalOpen(true);
+            }}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-slate-50 transition-colors"
+            role="menuitem"
+          >
+            <RefreshCw className="size-4 text-emerald-600" />
+            <span>Switch active subject</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsMenuOpen(false);
+              navigate(`/my-courses/${selectedCourse.id}`, { state: { courseTitle: selectedCourse.name, courseId: selectedCourse.id } });
+            }}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-slate-50 transition-colors"
+            role="menuitem"
+          >
+            <ExternalLink className="size-4 text-slate-500" />
+            <span>View subject details</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <section className="continue-learning w-full max-w-(--card-max-width) font-sans">
+    <section className="continue-learning w-full max-w-(--card-max-width) font-sans" data-home-welcome={welcome ? "" : undefined}>
       {createPortal(<ToastNotification message={toastMessage} tone={toastTone} />, document.body)}
 
       <div className="continue-learning-card w-full bg-(--secondary-color) rounded-(--border-radius-card) border border-(--color-border-color) pt-(--card-padding-top) pb-(--card-padding-bottom) pl-(--card-padding-left) pr-(--card-padding-right) shadow-sm transition-all duration-300 hover:shadow-md">
+        {welcomeArt}
         <div className="continue-learning-header flex items-center justify-between mb-6">
-          <h2 className="continue-learning-title text-section-title font-bold text-(--text-color-black) tracking-tight">
-            {title}
-          </h2>
+          {welcomeCopy ?? <h2 className="continue-learning-title text-section-title font-bold text-(--text-color-black) tracking-tight">{title}</h2>}
 
-          <div className="relative" ref={menuRef}>
-            <button
-              type="button"
-              aria-label="More options"
-              aria-expanded={isMenuOpen}
-              aria-haspopup="true"
-              onClick={() => setIsMenuOpen((prev) => !prev)}
-              className="continue-learning-options w-11 h-11 rounded-(--border-radius) border border-(--color-border-color) flex items-center justify-center text-(--paragraphs) hover:bg-(--label-color-light-green) hover:text-(--text-color-black) transition-colors cursor-pointer"
-            >
-              <MoreHorizontal className="w-5 h-5" />
-            </button>
-
-            {isMenuOpen && (
-              <div
-                className="absolute right-0 top-12 z-30 w-60 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl text-xs font-medium text-slate-700 animate-in fade-in slide-in-from-top-1 duration-150"
-                role="menu"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    setIsSwitchModalOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-slate-50 transition-colors"
-                  role="menuitem"
-                >
-                  <RefreshCw className="size-4 text-emerald-600" />
-                  <span>Switch active subject</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    navigate(`/my-courses/${selectedCourse.id}`, { state: { courseTitle: selectedCourse.name, courseId: selectedCourse.id } });
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left hover:bg-slate-50 transition-colors"
-                  role="menuitem"
-                >
-                  <ExternalLink className="size-4 text-slate-500" />
-                  <span>View subject details</span>
-                </button>
-              </div>
-            )}
-          </div>
+          {!welcome && courseMenu}
         </div>
 
-        <div className="continue-learning-main flex items-center gap-(--media-details-gap) mb-(--main-footer-gap)">
+        {!welcome && <div className="continue-learning-main flex items-center gap-(--media-details-gap) mb-(--main-footer-gap)">
           <div className="continue-learning-media relative shrink-0 w-(--media-width) h-(--media-height) rounded-(--border-radius-media) overflow-hidden shadow-sm group/media cursor-pointer" onClick={handleContinue}>
             <img
               src={selectedCourse.imageSrc}
@@ -261,7 +306,7 @@ const ContinueLearning: React.FC<ContinueLearningProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </div>}
 
         <div className="continue-learning-footer flex items-center gap-(--button-gap)">
           <button
@@ -271,7 +316,9 @@ const ContinueLearning: React.FC<ContinueLearningProps> = ({
             className="continue-learning-cta disabled:cursor-not-allowed disabled:opacity-60 relative group overflow-hidden flex-1 h-(--cta-height) max-w-(--cta-width) px-6 bg-(--primary-color) hover:shadow-md text-white font-semibold text-cta rounded-(--border-radius-cta) transition-all duration-300 active:scale-[0.99] cursor-pointer flex items-center justify-center text-center"
           >
             <div className="absolute inset-0 w-1/2 h-full bg-linear-gradient-to-r from-transparent via-white/40 to-transparent -skew-x-12 -translate-x-full group-hover:translate-x-[350%] transition-transform duration-800 ease-in-out pointer-events-none" />
-            <span className="relative z-10">{!selectedCourse.canOpen ? "Not open yet" : session?.canStart ? `Open session ${session.number}` : "View module"}</span>
+            {welcome && session?.canStart && <Play size={14} aria-hidden="true" className="relative z-10" />}
+            <span className="relative z-10">{!selectedCourse.canOpen ? "Not open yet" : session?.canStart ? welcome ? "Continue Learning" : `Open session ${session.number}` : "View module"}</span>
+            {welcome && session?.canStart && <ArrowRight size={16} aria-hidden="true" className="relative z-10" />}
           </button>
 
           <button
@@ -288,25 +335,29 @@ const ContinueLearning: React.FC<ContinueLearningProps> = ({
           >
             <Bookmark className={`w-6 h-6 ${isBookmarked ? "fill-current" : ""}`} />
           </button>
+          {welcome && courseMenu}
         </div>
       </div>
 
       {isSwitchModalOpen && createPortal(
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs animate-in fade-in duration-150"
-          onClick={() => setIsSwitchModalOpen(false)}
+          onClick={closeSwitchModal}
           role="dialog"
+          aria-modal="true"
           aria-label="Switch Active Subject"
         >
           <div
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+            className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <h3 className="text-base font-bold text-slate-900">Pin Subject to Home Banner</h3>
               <button
                 type="button"
-                onClick={() => setIsSwitchModalOpen(false)}
+                ref={modalCloseRef}
+                onClick={closeSwitchModal}
+                aria-label="Close subject selector"
                 className="rounded-lg p-1 text-slate-400 hover:text-slate-600"
               >
                 <X className="size-5" />

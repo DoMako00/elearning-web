@@ -34,9 +34,9 @@ export const HelpHeroBanner: React.FC<HelpHeroBannerProps> = ({
         </div>
 
         {/* Hero Heading */}
-        <h1 className="text-xl sm:text-2xl lg:text-[26px] font-bold text-gray-900 tracking-tight leading-tight">
+        <h2 className="text-xl sm:text-2xl lg:text-[26px] font-bold text-gray-900 tracking-tight leading-tight">
           How can we help you?
-        </h1>
+        </h2>
 
         {/* Subtitle description */}
         <p className="mt-0.5 text-xs sm:text-[13px] text-gray-600 leading-relaxed line-clamp-2">

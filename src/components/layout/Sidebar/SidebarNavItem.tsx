@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { greenStudentUi } from "../../../features/student/ui/studentUiAssets";
 import type { SidebarItem } from "./sidebar.config";
 
 interface SidebarNavItemProps {
@@ -8,17 +9,25 @@ interface SidebarNavItemProps {
 const baseClasses =
   "sidebar-nav-item flex h-[var(--sidebar-nav-item-height)] w-full items-center gap-[18px] rounded-[var(--radius-nav)] px-[18px] text-[15px] font-medium leading-none transition-colors duration-150 motion-reduce:transition-none";
 
+const navigationArtwork: Readonly<Partial<Record<string, string>>> = greenStudentUi.navigation;
+
 export function SidebarNavItem({ item }: SidebarNavItemProps) {
   const Icon = item.icon;
+  const artwork = navigationArtwork[item.href];
   const renderContent = (isActive = false) => (
     <>
-      <Icon
+      {isActive && (
+        <span className="sidebar-nav-art-selected" aria-hidden="true">
+          <img src={greenStudentUi.selection} alt="" />
+        </span>
+      )}
+      {artwork ? <img className="sidebar-nav-art" src={artwork} alt="" /> : <Icon
         className={`sidebar-nav-icon size-[21px] shrink-0 ${
           isActive ? "text-[var(--color-brand)]" : ""
         }`}
         strokeWidth={1.8}
         aria-hidden="true"
-      />
+      />}
       <span className="sidebar-nav-label min-w-0 flex-1 truncate">{item.label}</span>
       {item.badge ? (
         <span className="sidebar-nav-badge grid size-6 shrink-0 place-items-center rounded-full bg-[var(--color-brand-soft-strong)] text-xs font-semibold text-[var(--color-brand-hover)]">

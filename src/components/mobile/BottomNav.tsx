@@ -28,7 +28,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   return (
     <nav
       aria-label="Mobile primary navigation"
-      className="fixed -bottom-2 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-lg select-none"
+      className="mobile-bottomnav fixed -bottom-2 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-lg select-none"
       style={{
         paddingBottom: "max(0.4rem, env(safe-area-inset-bottom, 0px))",
       }}
@@ -43,6 +43,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
               key={item.id}
               type="button"
               onClick={() => onTabSelect(item.id)}
+              aria-current={isActive ? "page" : undefined}
               className={`mobile-bottomnav-item flex-1 flex flex-col items-center justify-center py-1 gap-1 transition-colors cursor-pointer ${
                 isActive
                   ? "text-emerald-600 font-bold"

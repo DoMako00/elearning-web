@@ -6,6 +6,7 @@ export interface UserHeaderActionsProps {
   userName?: string;
   userRole?: string;
   xp?: number;
+  notificationArtwork?: string;
   hasNotification?: boolean;
   unreadNotificationsCount?: number;
   notifications?: NotificationItem[];

@@ -1,8 +1,9 @@
+import { SearchBar } from "../../../components/ui/SearchBar";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useMemo } from "react";
+import { useState, useSyncExternalStore, useMemo } from "react";
+import { PanelLeft } from "lucide-react";
 import { StudentConnectionNotice } from "../components/StudentFeedback";
 import { AppShell } from "../../../components/layout/AppShell";
-import { SearchBar } from "../../../components/ui/SearchBar";
 import { UserHeaderActions } from "../../../components/ui/UserHeaderActions";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { MobileLayout } from "../../../components/mobile/MobileLayout";
@@ -13,6 +14,7 @@ import { courseBreadcrumb } from "./courseBreadcrumb";
 import { ModuleSubjects } from "./ModuleSubjects";
 import { useMarkStudentNotificationsRead, useStudentNotifications } from "../api/useStudentNotifications";
 import { MessagesProvider } from "../../../app/providers/MessagesProvider";
+import { greenStudentUi } from "../ui/studentUiAssets";
 import { PageBreadcrumb } from "../../../components/ui/PageBreadcrumb";
 
 import { lazy, Suspense } from "react";
@@ -24,7 +26,18 @@ import { RouteLoadingFallback } from "../../../components/layout/RouteLoadingFal
 const CourseOverviewScreen = lazy(() => import("../../../components/mobile/screens/CourseOverviewScreen").then((m) => ({ default: m.CourseOverviewScreen })));
 const MobileLearningPathStubScreen = lazy(() => import("../../../components/mobile/screens/MobileLearningPathStubScreen").then((m) => ({ default: m.MobileLearningPathStubScreen })));
 
+const compactSidebarQuery = "(max-width: 1535px)";
+
+function subscribeToSidebarBreakpoint(onChange: () => void) {
+  const media = window.matchMedia(compactSidebarQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
 function StudentLayoutContent() {
+  const compactSidebar = useSyncExternalStore(subscribeToSidebarBreakpoint, () => window.matchMedia(compactSidebarQuery).matches);
+  const [sidebarOverride, setSidebarOverride] = useState<boolean | null>(null);
+  const sidebarCollapsed = sidebarOverride ?? compactSidebar;
   const isMobile = useIsMobile();
   const location = useLocation();
   const navigate = useNavigate();
@@ -82,6 +95,8 @@ function StudentLayoutContent() {
   const isLessonPlayer = Boolean(courseRouteMatch?.[2]);
   const isExplore = pathname === "/explore";
   const isAssignments = pathname === "/assignments";
+  const isAssessments = pathname === "/assessments";
+  const isAssessmentDetail = pathname.startsWith("/assessments/");
   const isAssignmentDetail = pathname.startsWith("/assignments/");
   const isCalendar = pathname === "/calendar";
   const isMessages = pathname === "/messages";
@@ -93,16 +108,16 @@ function StudentLayoutContent() {
   const isTestStreak = pathname === "/test-streak";
   const isInstructorProfile = pathname === "/instructor-profile" || pathname.startsWith("/instructors");
 
-  // Search bar in the topbar is shown for Home
-  const showCenteredSearch = isHome;
 
   const renderBreadcrumb = () => {
+    if (isHome) return <PageBreadcrumb trail={[]} title="Home" />;
+
     if (isSettings) {
-      return <PageBreadcrumb trail={[{ label: "LEARNING SPACE", to: "/" }]} title="Settings" />;
+      return <PageBreadcrumb trail={[]} title="Settings" />;
     }
 
     if (isHelp) {
-      return <PageBreadcrumb trail={[{ label: "LEARNING SPACE", to: "/" }]} title="Help Center" />;
+      return <PageBreadcrumb trail={[]} title="Help Center" />;
     }
 
     if (isInstructorProfile) {
@@ -114,7 +129,7 @@ function StudentLayoutContent() {
     }
 
     if (isCommunity) {
-      return <PageBreadcrumb trail={[{ label: "LEARNING SPACE", to: "/" }]} title="Community" />;
+      return <PageBreadcrumb trail={[]} title="Community" />;
     }
 
     if (isCourseOverview) {
@@ -133,6 +148,9 @@ function StudentLayoutContent() {
       );
     }
 
+    if (isAssessments) return <PageBreadcrumb trail={[]} title="Assessments" />;
+    if (isAssessmentDetail) return <PageBreadcrumb trail={[{ label: "Assessments", to: "/assessments" }]} title="Assessment details" />;
+
     if (isAssignmentDetail) {
       return (
         <PageBreadcrumb
@@ -146,23 +164,23 @@ function StudentLayoutContent() {
     }
 
     if (isMyCourses) {
-      return <PageBreadcrumb trail={[{ label: "LEARNING SPACE", to: "/" }]} title="My Courses" />;
+      return <PageBreadcrumb trail={[]} title="My Courses" />;
     }
 
     if (isExplore) {
-      return <PageBreadcrumb trail={[{ label: "DISCOVER", to: "/" }]} title="Explore" />;
+      return <PageBreadcrumb trail={[]} title="Explore" />;
     }
 
     if (isAssignments) {
-      return <PageBreadcrumb trail={[{ label: "LEARNING SPACE", to: "/" }]} title="Assignments" />;
+      return <PageBreadcrumb trail={[]} title="Assignments" />;
     }
 
     if (isCalendar) {
-      return <PageBreadcrumb trail={[{ label: "LEARNING SPACE", to: "/" }]} title="Calendar" />;
+      return <PageBreadcrumb trail={[]} title="Calendar" />;
     }
 
     if (isMessages) {
-      return <PageBreadcrumb trail={[{ label: "LEARNING SPACE", to: "/" }]} title="Messages" />;
+      return <PageBreadcrumb trail={[]} title="Messages" />;
     }
 
     if (isTestInactivity) {
@@ -190,7 +208,7 @@ function StudentLayoutContent() {
   const isScrollablePage = isTestXP || isTestStreak || isTestInactivity;
 
   return (
-    <AppShell>
+    <AppShell sidebarCollapsed={sidebarCollapsed}>
       <div
         className={`student-dashboard${isHome ? " student-dashboard--home" : ""}${
           isProfile ? " student-dashboard--profile" : ""
@@ -207,19 +225,25 @@ function StudentLayoutContent() {
         }${
           isScrollablePage ? " student-dashboard--scrollable" : ""}`}
       >
-        <header
-          className={`student-dashboard__header${showCenteredSearch ? " student-dashboard__header--home" : ""}`}
-          aria-label="Student dashboard header"
-        >
+        <header className="student-dashboard__header" aria-label="Student dashboard header">
+          {!isHome && (
+            <button
+              type="button"
+              className="student-dashboard__sidebar-toggle"
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!sidebarCollapsed}
+              aria-controls="student-sidebar"
+              onClick={() => setSidebarOverride(!sidebarCollapsed)}
+            >
+              <PanelLeft size={20} aria-hidden="true" />
+            </button>
+          )}
           <div className="student-dashboard__breadcrumb-area">
             {renderBreadcrumb()}
           </div>
-          {showCenteredSearch && (
-            <div className="student-dashboard__search">
-              <SearchBar
-                placeholder="Search courses, topics or skills..."
-                isLoading={auth.status === "loading"}
-              />
+          {isHome && (
+            <div className="student-dashboard__search-slot">
+              <SearchBar isLoading={auth.status === "loading"} />
             </div>
           )}
           <div className="student-dashboard__actions">
@@ -228,6 +252,7 @@ function StudentLayoutContent() {
                 avatarAlt="Student account"
                 userName={profileQuery.data?.fullName ?? "Student"}
                 userRole="Student"
+                notificationArtwork={greenStudentUi.notifications}
                 hasNotification={unreadNotificationsCount > 0}
                 unreadNotificationsCount={unreadNotificationsCount}
                 notifications={notifications}

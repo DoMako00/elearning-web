@@ -46,34 +46,33 @@
   border: 2px solid #ffffff;
 }
 
-@media (max-width: 1535px) {
-  .student-sidebar {
+.student-sidebar[data-collapsed="true"] {
     padding-top: 0 !important;
   }
 
-  .sidebar-brand {
+.student-sidebar[data-collapsed="true"] .sidebar-brand {
     justify-content: center;
     padding-inline: 0;
   }
 
-  .sidebar-brand-name,
-  .sidebar-profile-copy,
-  .sidebar-profile-chevron,
-  .sidebar-nav-label {
+.student-sidebar[data-collapsed="true"] .sidebar-brand-name,
+.student-sidebar[data-collapsed="true"] .sidebar-profile-copy,
+.student-sidebar[data-collapsed="true"] .sidebar-profile-chevron,
+.student-sidebar[data-collapsed="true"] .sidebar-nav-label {
     display: none;
   }
 
-  .student-sidebar .sidebar-primary-nav {
+.student-sidebar[data-collapsed="true"] .sidebar-primary-nav {
     margin-top: 28px;
   }
 
-  .student-sidebar .sidebar-secondary-nav {
+.student-sidebar[data-collapsed="true"] .sidebar-secondary-nav {
     margin-bottom: 12px;
     padding-top: 0;
     border-top: 0;
   }
 
-  .sidebar-nav-item {
+.student-sidebar[data-collapsed="true"] .sidebar-nav-item {
     position: relative;
     min-height: 44px;
     justify-content: center;
@@ -81,7 +80,7 @@
     padding-inline: 0;
   }
 
-  .sidebar-nav-badge {
+.student-sidebar[data-collapsed="true"] .sidebar-nav-badge {
     position: absolute;
     top: 2px;
     right: 3px;
@@ -90,13 +89,68 @@
     font-size: 10px;
   }
 
-  .sidebar-profile {
+.student-sidebar[data-collapsed="true"] .sidebar-profile {
     min-height: 58px;
     justify-content: center;
     padding-inline: 0;
   }
 
-  .sidebar-profile-avatar {
+.student-sidebar[data-collapsed="true"] .sidebar-profile-avatar {
+    width: 42px;
+    height: 42px;
+  }
+
+@media (max-width: 1535px) {
+  .student-sidebar:not([data-collapsed]) {
+    padding-top: 0 !important;
+  }
+
+  .student-sidebar:not([data-collapsed]) .sidebar-brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .student-sidebar:not([data-collapsed]) .sidebar-brand-name,
+  .student-sidebar:not([data-collapsed]) .sidebar-profile-copy,
+  .student-sidebar:not([data-collapsed]) .sidebar-profile-chevron,
+  .student-sidebar:not([data-collapsed]) .sidebar-nav-label {
+    display: none;
+  }
+
+  .student-sidebar:not([data-collapsed]) .sidebar-primary-nav {
+    margin-top: 28px;
+  }
+
+  .student-sidebar:not([data-collapsed]) .sidebar-secondary-nav {
+    margin-bottom: 12px;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .student-sidebar:not([data-collapsed]) .sidebar-nav-item {
+    position: relative;
+    min-height: 44px;
+    justify-content: center;
+    gap: 0;
+    padding-inline: 0;
+  }
+
+  .student-sidebar:not([data-collapsed]) .sidebar-nav-badge {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+
+  .student-sidebar:not([data-collapsed]) .sidebar-profile {
+    min-height: 58px;
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .student-sidebar:not([data-collapsed]) .sidebar-profile-avatar {
     width: 42px;
     height: 42px;
   }

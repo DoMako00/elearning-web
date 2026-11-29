@@ -6,15 +6,17 @@ import { Upcoming } from "../../ui/Upcoming";
 
 export interface AppShellProps {
   children?: ReactNode;
+  sidebarCollapsed: boolean;
 }
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children, sidebarCollapsed }: AppShellProps) {
   return (
     <div
       className="grid h-dvh min-h-0 w-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] overflow-hidden bg-(--color-bg)"
       data-app-shell
+      data-sidebar-collapsed={sidebarCollapsed}
     >
-      <Sidebar />
+      <Sidebar collapsed={sidebarCollapsed} />
       <main
         className="grid h-full min-h-0 min-w-0 place-items-center overflow-hidden bg-(--color-bg)"
         aria-label="Student workspace"

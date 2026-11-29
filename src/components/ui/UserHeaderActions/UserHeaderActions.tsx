@@ -16,6 +16,7 @@ export function UserHeaderActions({
   userName = "Student",
   userRole = "Student",
   xp,
+  notificationArtwork,
   hasNotification = false,
   unreadNotificationsCount = 0,
   notifications,
@@ -85,7 +86,7 @@ export function UserHeaderActions({
           aria-expanded={isNotifOpen}
           onClick={toggleNotif}
         >
-          <Bell className="size-6" strokeWidth={1.8} aria-hidden="true" />
+          {notificationArtwork ? <img className="student-notification-art" src={notificationArtwork} alt="" /> : <Bell className="size-6" strokeWidth={1.8} aria-hidden="true" />}
           {hasNotification ? (
             <span
               className="absolute right-0 top-0 size-2.25 rounded-full border-2 border-(--color-surface) bg-(--color-brand)"
