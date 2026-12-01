@@ -5,7 +5,6 @@ import { Loader2 } from "lucide-react";
 import {
   HomeDashboardSkeleton,
   MyCoursesSkeleton,
-  ExploreSkeleton,
   CalendarSkeleton,
   AssignmentsSkeleton,
   MessagesSkeleton,
@@ -208,12 +207,7 @@ export const RouteLoadingFallback: React.FC<RouteLoadingFallbackProps> = ({
       return <MyCoursesSkeleton />;
     }
 
-    // 6. Explore
-    if (pathname.startsWith("/explore")) {
-      return <ExploreSkeleton />;
-    }
-
-    // 7. Calendar
+    // 6. Calendar
     if (pathname.startsWith("/calendar")) {
       return <CalendarSkeleton />;
     }

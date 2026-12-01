@@ -17,7 +17,6 @@ const studentTitles: Array<[RegExp, string]> = [
   [/^\/my-courses$/, "My courses"],
   [/^\/my-courses\/[^/]+$/, "Course"],
   [/^\/my-courses\/[^/]+\/lessons\/[^/]+$/, "Lesson"],
-  [/^\/explore(\/paths\/[^/]+)?$/, "Explore"],
   [/^\/calendar$/, "Calendar"],
   [/^\/assignments$/, "Assignments"],
   [/^\/assignments\/[^/]+$/, "Assignment"],

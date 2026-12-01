@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-export type TabId = "home" | "my-courses" | "explore" | "calendar" | "settings";
+export type TabId = "home" | "my-courses" | "calendar" | "settings";
 
 export interface ScreenItem {
   id: string;

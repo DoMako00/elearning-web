@@ -24,7 +24,6 @@ import { RouteErrorBoundary } from "../../../components/layout/RouteErrorBoundar
 import { RouteLoadingFallback } from "../../../components/layout/RouteLoadingFallback";
 
 const CourseOverviewScreen = lazy(() => import("../../../components/mobile/screens/CourseOverviewScreen").then((m) => ({ default: m.CourseOverviewScreen })));
-const MobileLearningPathStubScreen = lazy(() => import("../../../components/mobile/screens/MobileLearningPathStubScreen").then((m) => ({ default: m.MobileLearningPathStubScreen })));
 
 const compactSidebarQuery = "(max-width: 1535px)";
 
@@ -67,16 +66,7 @@ function StudentLayoutContent() {
         </RouteErrorBoundary>
       );
     }
-    if (pathname.startsWith("/explore/paths/") && pathname !== "/explore/paths") {
-      return (
-        <RouteErrorBoundary isMobile>
-          <Suspense fallback={<RouteLoadingFallback isMobile message="Loading learning path..." />}>
-            <MobileLearningPathStubScreen />
-          </Suspense>
-        </RouteErrorBoundary>
-      );
-    }
-    const mobileTabRoots = new Set(["/", "/my-courses", "/explore", "/calendar", "/settings"]);
+    const mobileTabRoots = new Set(["/", "/my-courses", "/calendar", "/settings"]);
     return <MobileLayout routeContent={mobileTabRoots.has(pathname) ? undefined : <Outlet />} />;
   }
 
@@ -93,7 +83,6 @@ function StudentLayoutContent() {
   const isMyCourses = pathname === "/my-courses";
   const isCourseOverview = Boolean(courseRouteMatch && !courseRouteMatch[2]);
   const isLessonPlayer = Boolean(courseRouteMatch?.[2]);
-  const isExplore = pathname === "/explore";
   const isAssignments = pathname === "/assignments";
   const isAssessments = pathname === "/assessments";
   const isAssessmentDetail = pathname.startsWith("/assessments/");
@@ -165,10 +154,6 @@ function StudentLayoutContent() {
 
     if (isMyCourses) {
       return <PageBreadcrumb trail={[]} title="My Courses" />;
-    }
-
-    if (isExplore) {
-      return <PageBreadcrumb trail={[]} title="Explore" />;
     }
 
     if (isAssignments) {

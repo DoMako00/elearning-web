@@ -19,7 +19,7 @@ const destinations = [
   { title: "My Courses", detail: "Your learning library", to: "/my-courses", tone: "accent" },
   { title: "Assignments", detail: "Review your coursework", to: "/assignments", tone: "amber" },
   { title: "Calendar", detail: "View your schedule", to: "/calendar", tone: "blue" },
-  { title: "Explore", detail: "Browse available courses", to: "/explore", tone: "violet" },
+  { title: "Community", detail: "Discuss with peers", to: "/community", tone: "violet" },
 ] as const;
 
 function HomeArtwork({ src }: { src: string }) {

@@ -109,7 +109,7 @@ export const DR_AHMED_HASSAN_PROFILE: InstructorProfile = {
       progressPercentage: 70,
       imageSrc: neuroanatomyImg,
       rating: 4.8,
-      route: "/explore",
+      route: "/my-courses",
     },
     {
       id: "course-clinical-anatomy",
@@ -120,7 +120,7 @@ export const DR_AHMED_HASSAN_PROFILE: InstructorProfile = {
       progressPercentage: 55,
       imageSrc: clinicalAnatomyImg,
       rating: 4.9,
-      route: "/explore",
+      route: "/my-courses",
     },
   ],
   reviews: [

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Home, BookOpen, Compass, HelpCircle, ArrowLeft } from "lucide-react";
+import { Home, BookOpen, Calendar, HelpCircle, ArrowLeft } from "lucide-react";
 import { QuickActionTile } from "../shared/QuickActionTile";
 import { BottomNav } from "../BottomNav";
 import type { TabId } from "../ScreenStack/ScreenStackContext";
@@ -57,7 +57,6 @@ export const MobileNotFoundScreen: React.FC = () => {
     const routes: Record<TabId, string> = {
       home: "/",
       "my-courses": "/my-courses",
-      explore: "/explore",
       calendar: "/calendar",
       settings: "/settings",
     };
@@ -118,10 +117,10 @@ export const MobileNotFoundScreen: React.FC = () => {
                 onPress={() => navigate("/my-courses")}
               />
               <QuickActionTile
-                icon={<Compass className="w-5 h-5" strokeWidth={2} />}
-                title="Explore"
-                subtitle="Discover new paths"
-                onPress={() => navigate("/explore")}
+                icon={<Calendar className="w-5 h-5" strokeWidth={2} />}
+                title="Calendar"
+                subtitle="View your schedule"
+                onPress={() => navigate("/calendar")}
               />
               <QuickActionTile
                 icon={<HelpCircle className="w-5 h-5" strokeWidth={2} />}

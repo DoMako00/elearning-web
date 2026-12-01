@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import {
   Home,
   BookOpen,
-  Compass,
+  Calendar,
   HelpCircle,
   ArrowLeft,
 } from "lucide-react";
@@ -139,10 +139,10 @@ export const NotFound: React.FC = () => {
               onClick={() => navigate("/my-courses")}
             />
             <NavCard
-              icon={<Compass className="w-6 h-6" strokeWidth={2} />}
-              label="Explore"
-              description="Discover new paths"
-              onClick={() => navigate("/explore")}
+              icon={<Calendar className="w-6 h-6" strokeWidth={2} />}
+              label="Calendar"
+              description="View your schedule"
+              onClick={() => navigate("/calendar")}
             />
             <NavCard
               icon={<HelpCircle className="w-6 h-6" strokeWidth={2} />}

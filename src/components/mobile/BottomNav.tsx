@@ -1,5 +1,5 @@
 import React from "react";
-import { Home, BookOpen, Compass, Calendar, Settings } from "lucide-react";
+import { Home, BookOpen, Calendar, Settings } from "lucide-react";
 import type { TabId } from "./ScreenStack/ScreenStackContext";
 
 interface BottomNavProps {
@@ -16,7 +16,6 @@ interface NavItemConfig {
 const NAV_ITEMS: NavItemConfig[] = [
   { id: "home", label: "Home", icon: Home },
   { id: "my-courses", label: "My Courses", icon: BookOpen },
-  { id: "explore", label: "Explore", icon: Compass },
   { id: "calendar", label: "Calendar", icon: Calendar },
   { id: "settings", label: "Settings", icon: Settings },
 ];

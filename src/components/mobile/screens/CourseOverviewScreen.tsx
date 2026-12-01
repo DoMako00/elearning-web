@@ -93,8 +93,8 @@ export const CourseOverviewScreen: React.FC = () => {
       <TopAppBar
         variant="detail"
         title={course.title}
-        backLabel={selectedSubject ? "All subjects" : isEnrolled ? "My Courses" : "Explore"}
-        onBack={() => navigate(selectedSubject ? `/my-courses/${courseId}` : isEnrolled ? "/my-courses" : "/explore")}
+        backLabel={selectedSubject ? "All subjects" : "My Courses"}
+        onBack={() => navigate(selectedSubject ? `/my-courses/${courseId}` : "/my-courses")}
         rightSlot={
           <button
             type="button"

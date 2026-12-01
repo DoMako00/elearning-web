@@ -42,7 +42,7 @@ export function HomeOnboarding() {
             ) : null}
             <div className="home-hero__actions">
               {isAuthenticated ? (
-                <Link className="home-btn home-btn--hero" to="/explore"><Compass aria-hidden="true" />Explore subjects</Link>
+                <Link className="home-btn home-btn--hero" to="/my-courses"><BookOpen aria-hidden="true" />My subjects</Link>
               ) : (
                 <Link className="home-btn home-btn--hero" to="/auth/sign-in" state={{ from: "/" }}><LogIn aria-hidden="true" />Sign in</Link>
               )}
@@ -80,7 +80,7 @@ export function HomeOnboarding() {
         <section className="home-tile home-catalogue" aria-labelledby="home-catalogue-title">
           <header className="home-tile__head">
             <h2 id="home-catalogue-title"><BookOpen aria-hidden="true" />Subjects for your year {available.length ? <span className="home-count">{available.length}</span> : null}</h2>
-            <Link to="/explore" className="home-link">Explore all<ArrowRight aria-hidden="true" /></Link>
+            <Link to="/my-courses" className="home-link">View all<ArrowRight aria-hidden="true" /></Link>
           </header>
           {catalogue.isLoading ? (
             <ul className="home-catalogue__grid" aria-hidden="true">

@@ -31,7 +31,7 @@ export function ProfileOverview({ progress, weeklyGoal, courses, milestones, cer
           <Link to="/my-courses" className="pf-link">My courses<ArrowRight aria-hidden="true" /></Link>
         </header>
         {courses.length === 0 ? (
-          <p className="pf-empty">You&apos;re not enrolled in a subject yet. <Link to="/explore">Explore subjects</Link></p>
+          <p className="pf-empty">You&apos;re not enrolled in a subject yet. <Link to="/my-courses">Browse courses</Link></p>
         ) : (
           <ul className="pf-courses">
             {courses.slice(0, 5).map((course) => (

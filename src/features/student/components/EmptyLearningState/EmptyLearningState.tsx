@@ -64,7 +64,7 @@ export function PopularTopicsCard({ topics }: { topics: readonly string[] }) {
         {topics.length === 0 ? <p>No published courses are available for this account yet.</p> : null}
       </div>
       <footer className="empty-topics-card__footer">
-        <Link to="/explore" className="empty-side-link"><span>Explore courses</span><ArrowRight aria-hidden="true" /></Link>
+        <Link to="/my-courses" className="empty-side-link"><span>My courses</span><ArrowRight aria-hidden="true" /></Link>
       </footer>
     </article>
   );
@@ -77,7 +77,7 @@ export function AIRecommendationsCard() {
         <span className="empty-ai-card__eyebrow" aria-hidden="true"><Bot /></span>
         <h2 id="ai-recommendations-title">Discover courses</h2>
         <p>Browse courses published for your account and academic placement.</p>
-        <Link to="/explore" className="empty-ai-card__button"><Sparkles aria-hidden="true" /><span>Explore courses</span></Link>
+        <Link to="/my-courses" className="empty-ai-card__button"><Sparkles aria-hidden="true" /><span>My courses</span></Link>
       </div>
       <img className="empty-ai-card__robot" src={robotAsset} alt="Friendly AI learning guide robot" />
     </article>

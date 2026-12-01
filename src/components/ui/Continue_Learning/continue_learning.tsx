@@ -190,7 +190,7 @@ const ContinueLearning: React.FC<ContinueLearningProps> = ({
                 <button type="button" className="home-primary-action" onClick={welcome.onCoursesRetry}>Try again</button>
               </> : <>
                 <p className="continue-learning-course-subtitle">No enrolled courses are available yet.</p>
-                {welcome && <button type="button" className="home-primary-action" onClick={() => navigate("/explore")}>Explore courses</button>}
+                {welcome && <button type="button" className="home-primary-action" onClick={() => navigate("/my-courses")}>My courses</button>}
               </>}
           </div>
           {welcomeArt}

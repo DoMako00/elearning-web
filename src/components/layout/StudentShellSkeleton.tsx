@@ -20,7 +20,6 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
   const isMyCourses = pathname === "/my-courses";
   const isCourseOverview = pathname.startsWith("/my-courses/") && !pathname.includes("/lessons/");
   const isLessonPlayer = pathname.includes("/lessons/");
-  const isExplore = pathname.startsWith("/explore");
   const isAssignments = pathname === "/assignments";
   const isAssignmentDetail = pathname.startsWith("/assignments/");
   const isAssessments = pathname.startsWith("/assessments");
@@ -50,9 +49,6 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
   } else if (isLessonPlayer) {
     breadcrumbCategory = "MY COURSES";
     breadcrumbTitle = "Lesson Player";
-  } else if (isExplore) {
-    breadcrumbCategory = "DISCOVER";
-    breadcrumbTitle = "Explore";
   } else if (isAssignmentDetail) {
     breadcrumbCategory = "LEARNING SPACE";
     breadcrumbTitle = "Assignment details";
@@ -110,7 +106,6 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
             {[
               { label: "Home", active: isHome, width: 45 },
               { label: "My Courses", active: isMyCourses, width: 75 },
-              { label: "Explore", active: isExplore, width: 55 },
               { label: "Calendar", active: isCalendar, width: 62 },
               { label: "Assignments", active: isAssignments, width: 85 },
               { label: "Messages", active: isMessages, width: 65 },

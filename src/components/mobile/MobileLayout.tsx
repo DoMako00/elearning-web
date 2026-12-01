@@ -9,7 +9,6 @@ import {
 import { BottomNav } from "./BottomNav";
 import { HomeScreen } from "./screens/HomeScreen";
 import { MyCoursesScreen } from "./screens/MyCoursesScreen";
-import { ExploreScreen } from "./screens/ExploreScreen";
 import { CalendarScreen } from "./screens/CalendarScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 
@@ -25,12 +24,6 @@ const TAB_ROOT_SCREENS: Record<TabId, ScreenItem> = {
     tabRoot: "my-courses",
     variant: "main",
     component: <MyCoursesScreen />,
-  },
-  explore: {
-    id: "tab-explore",
-    tabRoot: "explore",
-    variant: "main",
-    component: <ExploreScreen />,
   },
   calendar: {
     id: "tab-calendar",
@@ -76,8 +69,6 @@ const MobileLayoutContent: React.FC<{ routeContent?: ReactNode }> = ({ routeCont
       navigate("/");
     } else if (tab === "my-courses" && location.pathname !== "/my-courses") {
       navigate("/my-courses");
-    } else if (tab === "explore" && location.pathname !== "/explore") {
-      navigate("/explore");
     } else if (tab === "calendar" && location.pathname !== "/calendar") {
       navigate("/calendar");
     } else if (tab === "settings" && location.pathname !== "/settings") {
@@ -123,10 +114,8 @@ export const MobileLayout: React.FC<{ routeContent?: ReactNode }> = ({ routeCont
   const initialTab: TabId = location.pathname.startsWith("/my-courses")
     || location.pathname.startsWith("/assignments")
     || location.pathname.startsWith("/assessments")
-    ? "my-courses"
-    : location.pathname.startsWith("/explore")
     || location.pathname.startsWith("/instructor")
-    ? "explore"
+    ? "my-courses"
     : location.pathname === "/calendar"
     ? "calendar"
     : location.pathname.startsWith("/settings")

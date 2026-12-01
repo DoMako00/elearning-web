@@ -4,7 +4,6 @@ const green = {
   navigation: {
     "/": `${root}/navigation/home.webp`,
     "/my-courses": `${root}/navigation/my-courses.webp`,
-    "/explore": `${root}/navigation/explore.webp`,
     "/calendar": `${root}/navigation/calendar.webp`,
     "/assignments": `${root}/navigation/assignments.webp`,
     "/messages": `${root}/navigation/messages.webp`,
@@ -21,7 +20,7 @@ const green = {
     "/my-courses": `${root}/actions/my-courses.webp`,
     "/assignments": `${root}/actions/assignments.webp`,
     "/calendar": `${root}/actions/calendar.webp`,
-    "/explore": `${root}/actions/explore.webp`,
+    "/community": `${root}/navigation/community.webp`,
   },
 } as const;
 

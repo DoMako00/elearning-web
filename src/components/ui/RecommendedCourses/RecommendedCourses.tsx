@@ -107,7 +107,7 @@ export function RecommendedCourses({ courses = [], loading = false, error = fals
       <ToastNotification message={toastMessage} tone={toastTone} />
       <header className="recommended-header">
         <h2 id="recommended-title">Recommended subjects</h2>
-        <button type="button" className="recommended-view-all cursor-pointer" onClick={() => navigate("/explore")}>
+        <button type="button" className="recommended-view-all cursor-pointer" onClick={() => navigate("/my-courses")}>
           <span>View all</span>
           <ArrowRight aria-hidden="true" />
         </button>

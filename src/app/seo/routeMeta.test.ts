@@ -15,7 +15,6 @@ describe("resolveRouteMeta", () => {
     expect(resolveRouteMeta("/admin/instructors").title).toBe("Instructors");
     expect(resolveRouteMeta("/admin/instructor/courses/abc").title).toBe("Course builder");
     expect(resolveRouteMeta("/my-courses/anatomy").title).toBe("Course");
-    expect(resolveRouteMeta("/explore/paths/medicine").title).toBe("Explore");
   });
 
   it("does not confuse /admin/instructors with the instructor portal", () => {
