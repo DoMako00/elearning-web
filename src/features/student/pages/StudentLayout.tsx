@@ -1,7 +1,6 @@
 import { SearchBar } from "../../../components/ui/SearchBar";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useState, useSyncExternalStore, useMemo } from "react";
-import { PanelLeft } from "lucide-react";
 import { StudentConnectionNotice } from "../components/StudentFeedback";
 import { AppShell } from "../../../components/layout/AppShell";
 import { UserHeaderActions } from "../../../components/ui/UserHeaderActions";
@@ -121,14 +120,27 @@ function StudentLayoutContent() {
     }
 
     if (isCourseOverview) {
-      return selectedSubject ? <PageBreadcrumb trail={[{ label: "MY COURSES", to: "/my-courses" }, { label: currentCourseTitle, to: `/my-courses/${currentCourseId}` }]} title={selectedSubject.title} /> : <PageBreadcrumb trail={[{ label: "MY COURSES", to: "/my-courses" }]} title={currentCourseTitle} />;
+      return selectedSubject ? (
+        <PageBreadcrumb
+          className="page-breadcrumb--my-courses"
+          trail={[{ label: "My Courses", to: "/my-courses" }, { label: currentCourseTitle, to: `/my-courses/${currentCourseId}` }]}
+          title={selectedSubject.title}
+        />
+      ) : (
+        <PageBreadcrumb
+          className="page-breadcrumb--my-courses"
+          trail={[{ label: "My Courses", to: "/my-courses" }]}
+          title={currentCourseTitle}
+        />
+      );
     }
 
     if (isLessonPlayer) {
       return (
         <PageBreadcrumb
+          className="page-breadcrumb--my-courses"
           trail={[
-            { label: "MY COURSES", to: "/my-courses" },
+            { label: "My Courses", to: "/my-courses" },
             { label: currentCourseTitle.toUpperCase(), to: `/my-courses/${currentCourseId}` },
           ]}
           title={selectionTitle}
@@ -192,7 +204,7 @@ function StudentLayoutContent() {
   const isScrollablePage = isTestXP || isTestStreak || isTestInactivity;
 
   return (
-    <AppShell sidebarCollapsed={sidebarCollapsed}>
+    <AppShell sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarOverride(!sidebarCollapsed)}>
       <div
         className={`student-dashboard${isHome ? " student-dashboard--home" : ""}${
           isProfile ? " student-dashboard--profile" : ""
@@ -210,18 +222,6 @@ function StudentLayoutContent() {
           isScrollablePage ? " student-dashboard--scrollable" : ""}`}
       >
         <header className="student-dashboard__header" aria-label="Student dashboard header">
-          {!isHome && (
-            <button
-              type="button"
-              className="student-dashboard__sidebar-toggle"
-              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              aria-expanded={!sidebarCollapsed}
-              aria-controls="student-sidebar"
-              onClick={() => setSidebarOverride(!sidebarCollapsed)}
-            >
-              <PanelLeft size={20} aria-hidden="true" />
-            </button>
-          )}
           <div className="student-dashboard__breadcrumb-area">
             {renderBreadcrumb()}
           </div>

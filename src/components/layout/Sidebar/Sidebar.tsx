@@ -1,4 +1,4 @@
-import { ChevronRight, Leaf, LogIn } from "lucide-react";
+import { ChevronRight, Leaf, LogIn, PanelLeft } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useBrand } from "../../../app/providers/BrandProvider";
 import { useMessages } from "../../../app/providers/MessagesProvider";
@@ -36,7 +36,7 @@ function getInitials(name: string) {
   return initials || sidebarProfile.initials;
 }
 
-export function Sidebar({ collapsed }: { collapsed: boolean }) {
+export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const { brand } = useBrand();
   const navigate = useNavigate();
   const location = useLocation();
@@ -80,6 +80,16 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
           )}
           <span className="sidebar-brand-name truncate text-base font-bold text-(--color-text-primary)">{brand.name}</span>
         </div>
+        <button
+          type="button"
+          className="sidebar-toggle"
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!collapsed}
+          aria-controls="student-sidebar"
+          onClick={onToggle}
+        >
+          <PanelLeft size={18} aria-hidden="true" />
+        </button>
       </div>
 
       <nav className="sidebar-primary-nav mt-4" aria-label="Primary navigation">

@@ -7,16 +7,17 @@ import { Upcoming } from "../../ui/Upcoming";
 export interface AppShellProps {
   children?: ReactNode;
   sidebarCollapsed: boolean;
+  onToggleSidebar: () => void;
 }
 
-export function AppShell({ children, sidebarCollapsed }: AppShellProps) {
+export function AppShell({ children, sidebarCollapsed, onToggleSidebar }: AppShellProps) {
   return (
     <div
       className="grid h-dvh min-h-0 w-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] overflow-hidden bg-(--color-bg)"
       data-app-shell
       data-sidebar-collapsed={sidebarCollapsed}
     >
-      <Sidebar collapsed={sidebarCollapsed} />
+      <Sidebar collapsed={sidebarCollapsed} onToggle={onToggleSidebar} />
       <main
         className="grid h-full min-h-0 min-w-0 place-items-center overflow-hidden bg-(--color-bg)"
         aria-label="Student workspace"

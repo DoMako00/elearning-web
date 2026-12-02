@@ -22,10 +22,27 @@
   min-height: var(--topbar-height, 76px);
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   flex-shrink: 0; 
 }
 
-.student-sidebar .sidebar-brand { margin-inline: -2px; width: 100%; }
+.student-sidebar .sidebar-brand { margin-inline: -2px; min-width: 0; flex: 1 1 auto; }
+.sidebar-toggle {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--student-card-border, #d7e9e3);
+  border-radius: 10px;
+  background: var(--student-accent-subtle, #f1faf6);
+  color: var(--student-accent-strong, #006b4a);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.sidebar-toggle:hover { border-color: var(--student-accent, #00875f); background: var(--student-accent-soft, #e0f2e9); }
+.sidebar-toggle:focus-visible { outline: 2px solid var(--student-focus-ring); outline-offset: 2px; }
 .student-sidebar .sidebar-primary-nav { padding-top: 2px; }
 .student-sidebar .sidebar-secondary-nav { padding-top: 14px; border-top: 1px solid #edf2ef; }
 .student-sidebar .sidebar-profile {
@@ -54,6 +71,17 @@
     justify-content: center;
     padding-inline: 0;
   }
+
+.student-sidebar[data-collapsed="true"] .sidebar-brand-wrapper {
+    height: 94px !important;
+    min-height: 94px !important;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+  }
+
+.student-sidebar[data-collapsed="true"] .sidebar-brand { flex: 0 0 auto; }
+.student-sidebar[data-collapsed="true"] .sidebar-toggle { width: 32px; height: 30px; }
 
 .student-sidebar[data-collapsed="true"] .sidebar-brand-name,
 .student-sidebar[data-collapsed="true"] .sidebar-profile-copy,

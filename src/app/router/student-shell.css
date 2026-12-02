@@ -166,7 +166,7 @@
 [data-student-portal] .sidebar-profile { min-height: 65px; border-radius: var(--radius-control); background: var(--student-card-surface); }
 [data-student-portal] .sidebar-profile-avatar { width: 40px; height: 40px; background: var(--student-accent-strong); }
 [data-student-portal] .student-sidebar[data-collapsed="true"] { padding-bottom: 15px; }
-[data-student-portal] .student-sidebar[data-collapsed="true"] .sidebar-brand-wrapper { height: 64px; min-height: 64px; }
+[data-student-portal] .student-sidebar[data-collapsed="true"] .sidebar-brand-wrapper { height: 94px; min-height: 94px; }
 [data-student-portal] .student-sidebar[data-collapsed="true"] .sidebar-primary-nav { margin-top: 21px; }
 [data-student-portal] .student-sidebar[data-collapsed="true"] .sidebar-profile { min-height: 56px; }
 
@@ -216,7 +216,7 @@
 .student-dashboard__search-slot { min-width: 0; }
 .student-dashboard__header:has(> .student-dashboard__search-slot) > .student-dashboard__actions { grid-column: 4; }
 [data-student-portal] .student-dashboard--my-courses .student-dashboard__header:has(> .student-dashboard__search-slot) {
-  grid-template-columns: auto minmax(0, max-content) minmax(180px, 1fr) auto;
+  grid-template-columns: minmax(0, max-content) minmax(180px, 1fr) auto;
 }
 [data-student-portal] .student-dashboard--my-courses .student-dashboard__search-slot {
   width: 100%;
@@ -224,7 +224,7 @@
   justify-self: center;
 }
 [data-student-portal] .student-dashboard--my-courses .student-dashboard__header > .student-dashboard__actions {
-  grid-column: 4;
+  grid-column: 3;
   justify-self: end;
 }
 .student-dashboard__header .student-dashboard__search-slot .search-bar {
@@ -247,20 +247,36 @@
   }
   .student-dashboard__header:has(> .student-dashboard__search-slot) > .student-dashboard__actions { grid-column: 3; }
   [data-student-portal] .student-dashboard--my-courses .student-dashboard__header:has(> .student-dashboard__search-slot) {
-    grid-template-columns: auto minmax(0, max-content) minmax(180px, 1fr) auto;
+    grid-template-columns: minmax(0, max-content) minmax(180px, 1fr) auto;
   }
-  [data-student-portal] .student-dashboard--my-courses .student-dashboard__header > .student-dashboard__actions { grid-column: 4; }
+  [data-student-portal] .student-dashboard--my-courses .student-dashboard__header > .student-dashboard__actions { grid-column: 3; }
 }
 @media (max-width: 900px) {
   [data-student-portal] .student-dashboard__header:has(> .student-dashboard__search-slot) {
     grid-template-columns: minmax(0, 1fr) minmax(90px, 1.3fr) auto;
   }
   [data-student-portal] .student-dashboard--my-courses .student-dashboard__header:has(> .student-dashboard__search-slot) {
-    grid-template-columns: auto minmax(0, 0.8fr) minmax(140px, 1.2fr) auto;
+    grid-template-columns: minmax(0, 0.8fr) minmax(140px, 1.2fr) auto;
   }
 }
 
 [data-student-portal] .page-breadcrumb__title { font-size: clamp(20px, 1.45vw, 24px); }
+[data-student-portal] .page-breadcrumb--my-courses .page-breadcrumb__item--trail:first-child .page-breadcrumb__trail-link {
+  color: var(--student-text-primary);
+  font-size: clamp(20px, 1.45vw, 24px);
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+[data-student-portal] .page-breadcrumb--my-courses .page-breadcrumb__item--trail:first-child .page-breadcrumb__trail-link:hover { color: var(--student-accent-hover); }
+[data-student-portal] .page-breadcrumb--my-courses .page-breadcrumb__title {
+  color: var(--student-accent-strong);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+[data-student-portal] .page-breadcrumb--my-courses .page-breadcrumb__pulse-canvas { display: none; }
 
 .student-dashboard__sidebar-toggle {
   display: grid;
