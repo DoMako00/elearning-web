@@ -234,14 +234,20 @@ export function MyCoursesPage() {
               </span>
               <h2>{activeFocusCourse.title}</h2>
               <p className="course-focus-card__subtitle">{activeFocusCourse.subtitle}</p>
-              <p className="course-focus-card__lesson">{activeFocusCourse.lessonText}</p>
-              <p className="course-focus-card__availability">{activeFocusCourse.opened}</p>
+              <p className="course-focus-card__lesson">
+                <span>{activeFocusCourse.lessonLabel ?? "Course content"}</span>
+                <strong>{activeFocusCourse.lessonText}</strong>
+              </p>
+              <p className="course-focus-card__availability">
+                <Clock3 aria-hidden="true" />
+                <span>{activeFocusCourse.opened}</span>
+              </p>
             </div>
 
             <button
               type="button"
               className="course-focus-card__play cursor-pointer"
-              aria-label={canViewFocusCourse ? `Open ${activeFocusCourse.title}` : `${activeFocusCourse.title} details unavailable`}
+              aria-label={canViewFocusCourse ? `Open ${activeFocusCourse.category.toLowerCase()} ${activeFocusCourse.title}` : `${activeFocusCourse.title} details unavailable`}
               disabled={!canViewFocusCourse}
               onClick={() => { if (canViewFocusCourse) navigate(`/my-courses/${activeFocusCourse.slug}`, { state: courseRouteState(activeFocusCourse) }); }}
             >
@@ -250,7 +256,7 @@ export function MyCoursesPage() {
 
             <footer className="course-focus-card__footer">
               <div>
-                <small>Course overview</small>
+                <small>Course code</small>
                 <b>{activeFocusCourse.summary}</b>
               </div>
               <div className="course-focus-card__actions">
@@ -271,7 +277,7 @@ export function MyCoursesPage() {
                   disabled={!canViewFocusCourse}
                   onClick={() => { if (canViewFocusCourse) navigate(`/my-courses/${activeFocusCourse.slug}`, { state: courseRouteState(activeFocusCourse) }); }}
                 >
-                  {canViewFocusCourse ? (activeFocusCourse.status === "completed" ? `Review ${activeFocusCourse.category}` : `Open ${activeFocusCourse.category}`) : "Details unavailable"} <ArrowRight aria-hidden="true" />
+                  {canViewFocusCourse ? (activeFocusCourse.status === "completed" ? `Review ${activeFocusCourse.category.toLowerCase()}` : `Open ${activeFocusCourse.category.toLowerCase()}`) : "Details unavailable"} <ArrowRight aria-hidden="true" />
                 </button>
               </div>
             </footer>

@@ -7,13 +7,15 @@ export function toReferenceCourse(course: StudentCourseItem, progress?: StudentP
   const activity = progress?.recentActivity.find((item) => item.courseId === course.courseId);
   const visual = getCourseVisualPreset(course);
   const completed = course.access.enrollmentStatus === "completed" || (record?.completionPercent ?? 0) >= 100;
+  const recentLessonTitle = activity?.lessonTitle?.trim();
   return {
     id: course.courseId, slug: course.courseId, title: course.title,
     subtitle: `${course.academicInstitution.name} · ${course.academicLevel.title} · ${course.academicSemester.title}`,
     category: course.unitLabel, categoryId: course.unitLabel.toLowerCase(), level: course.academicLevel.title,
     progress: progress ? record?.completionPercent ?? 0 : null,
     completedLessons: record?.completedLessons ?? 0, totalLessons: record?.totalLessons ?? course.lessonCount,
-    lessonText: activity?.lessonTitle ?? `${course.lessonCount} lessons`,
+    lessonLabel: recentLessonTitle ? "Recent lesson" : "Course content",
+    lessonText: recentLessonTitle ?? (course.lessonCount === 0 ? "No lessons available yet" : course.lessonCount === 1 ? "1 lesson available" : `${course.lessonCount} lessons available`),
     opened: activity ? `Last studied ${new Intl.DateTimeFormat(undefined, {dateStyle: "medium"}).format(new Date(activity.occurredAt))}` : "No lesson activity yet",
     art: visual.art, image: visual.image, heroOverlay: visual.heroOverlay, Icon: visual.Icon,
     status: completed ? "completed" : "in-progress", instructor: null,

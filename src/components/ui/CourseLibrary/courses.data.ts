@@ -83,6 +83,7 @@ export interface StudentCourse {
   categoryId: string;
   level: string;
   progress: number | null;
+  lessonLabel?: string;
   lessonText: string;
   totalLessons: number;
   completedLessons: number;

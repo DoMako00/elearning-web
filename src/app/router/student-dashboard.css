@@ -1487,17 +1487,54 @@ main[data-main-workspace] {
 
 .course-focus-card h2 {
   margin: 4px 0 0;
-  font-size: clamp(23px, 2.15vw, 33px);
+  font-size: clamp(26px, 2.15vw, 34px);
   font-weight: 750;
-  letter-spacing: -.06em;
-  line-height: 1.04;
+  letter-spacing: -.035em;
+  line-height: 1.1;
 }
 
 .course-focus-card__lesson {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 9px;
   margin: 4px 0 0;
   color: #ace4c3;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 650;
+  line-height: 1.4;
+}
+
+.course-focus-card__lesson > span {
+  color: #b9d5c6;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+.course-focus-card__lesson > strong {
+  color: #f0fff5;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.course-focus-card__availability {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #d4f2df;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.course-focus-card__availability svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  color: #aee7c3;
 }
 
 .course-focus-card__subtitle {
@@ -1613,19 +1650,27 @@ main[data-main-workspace] {
 }
 
 .course-focus-card__footer small {
-  color: #a9d9bd;
-  font-size: 10px;
+  color: #c0e7cf;
+  font-size: 11px;
   font-weight: 750;
+  letter-spacing: .07em;
   text-transform: uppercase;
 }
 
 .course-focus-card__footer b {
+  display: block;
   overflow: hidden;
   margin-top: 4px;
   color: #fff;
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .025em;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.course-focus-card__footer > div:first-child {
+  min-width: 0;
 }
 
 .course-focus-card__footer button {
@@ -2056,6 +2101,9 @@ main[data-main-workspace] {
     font-size: 15px;
   }
 
+  .course-focus-card__lesson > strong { font-size: 16px; }
+  .course-focus-card__availability { font-size: 14px; }
+
   .course-focus-card__progress {
     margin-top: 8px;
   }
@@ -2206,6 +2254,9 @@ main[data-main-workspace] {
   .course-focus-card h2 {
     font-size: clamp(20px, 5.2vw, 24px);
   }
+
+  .course-focus-card__lesson > strong { font-size: 16px; }
+  .course-focus-card__availability { font-size: 14px; }
 
   .course-focus-card__art {
     opacity: 0.2;
