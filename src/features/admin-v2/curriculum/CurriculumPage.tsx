@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { BookOpen, ChevronDown, ChevronRight, ChevronUp, GraduationCap, Pencil, Plus, X } from "lucide-react";
 import { AdminV2DomainStatus, useAdminV2 } from "../layout/AdminV2Layout";
-import { ConfirmDialog, Drawer, FormActions, FormField, StatusBadge } from "../shared/AdminV2Primitives";
-import { getAcademicRecord, writeAcademicRecord, type AcademicRecordEntity } from "../api/adminAcademicApi";
+import { BrandBadge, ConfirmDialog, Drawer, FormActions, FormField, StatusBadge } from "../shared/AdminV2Primitives";
+import { getAcademicRecord, writeAcademicRecord, type AcademicRecordEntity, type AcademicUnitChapter } from "../api/adminAcademicApi";
 import { canonicalAcademicUnitType } from "../api/adminV2Mappers";
+import type { CurriculumUnitChapterRecord, CurriculumUnitRecord } from "../types/adminV2.types";
 import "./curriculum.css";
 import { institutionCodeForBrand, institutionForBrand } from "../data/adminV2.selectors";
 
@@ -16,6 +17,9 @@ export function CurriculumPage() {
   const [selectedUnitId, setSelectedUnitId] = useState("");
   const [unitSemesterId, setUnitSemesterId] = useState("");
   const [collapsed, setCollapsed] = useState<string[]>([]);
+  const [expandedUnitIds, setExpandedUnitIds] = useState<string[]>([]);
+  const [loadedUnitChapters, setLoadedUnitChapters] = useState<Record<string, CurriculumUnitChapterRecord[]>>({});
+  const [loadingUnitIds, setLoadingUnitIds] = useState<string[]>([]);
   const [editor, setEditor] = useState<EditorState>(null);
   const [archiveId, setArchiveId] = useState("");
   const [mutationPending, setMutationPending] = useState(false);
@@ -49,7 +53,40 @@ export function CurriculumPage() {
     setYearId(nextYear?.id ?? "");
     setSelectedUnitId(nextUnit?.id ?? "");
     setUnitSemesterId(nextSemester?.id ?? "");
+    setExpandedUnitIds([]);
   }, [brand, data.institutions, data.curricula, data.academicYears, data.semesters, data.curriculumUnits, institutionId]);
+
+  const chaptersForUnit = (unit: CurriculumUnitRecord): CurriculumUnitChapterRecord[] =>
+    (loadedUnitChapters[unit.id] ?? unit.chapters ?? [])
+      .filter((chapter) => chapter.status !== "Archived")
+      .sort((a, b) => a.order - b.order);
+
+  const toggleUnitDropdown = (unit: CurriculumUnitRecord) => {
+    const isOpening = !expandedUnitIds.includes(unit.id);
+    setExpandedUnitIds((current) => isOpening ? [...current, unit.id] : current.filter((id) => id !== unit.id));
+    if (!isOpening || unit.chapters !== undefined || loadedUnitChapters[unit.id] || loadingUnitIds.includes(unit.id)) return;
+    setLoadingUnitIds((current) => [...current, unit.id]);
+    void getAcademicRecord("modules", unit.id)
+      .then((record) => {
+        const rawChapters = Array.isArray(record.chapters) ? (record.chapters as AcademicUnitChapter[]) : [];
+        const mapped: CurriculumUnitChapterRecord[] = rawChapters
+          .map((chapter) => ({
+            id: chapter.id,
+            code: chapter.code,
+            title: chapter.title,
+            order: chapter.sortOrder ?? 0,
+            status: chapter.status === "retired" ? ("Archived" as const) : ("Active" as const),
+          }))
+          .sort((a, b) => a.order - b.order);
+        setLoadedUnitChapters((current) => ({ ...current, [unit.id]: mapped }));
+      })
+      .catch(() => {
+        setLoadedUnitChapters((current) => ({ ...current, [unit.id]: [] }));
+      })
+      .finally(() => {
+        setLoadingUnitIds((current) => current.filter((id) => id !== unit.id));
+      });
+  };
 
   const createAcademic = (entity:AcademicRecordEntity,fields:Record<string,unknown>)=>writeAcademicRecord(entity,undefined,{...fields,reason:"Admin V2 curriculum record creation"});
   const updateAcademic = async(entity:AcademicRecordEntity,id:string,fields:Record<string,unknown>)=>{
@@ -177,7 +214,75 @@ export function CurriculumPage() {
             const isOpen = !collapsed.includes(semester.id);
             return <section className={`v2-semester${isOpen ? " is-open" : ""}`} key={semester.id}>
               <header><button className="v2-semester__toggle" aria-expanded={isOpen} title={`${isOpen ? "Collapse" : "Expand"} ${semester.title}`} onClick={() => setCollapsed((current) => isOpen ? [...current, semester.id] : current.filter((id) => id !== semester.id))}><ChevronDown size={15} /><span><strong>{semester.title}</strong><small>{semesterUnits.length} {semesterUnits.length === 1 ? "unit" : "units"}</small></span></button><button className="admin-v2__icon-btn" disabled={mutationPending||domainLoading} title={`Edit ${semester.title}`} aria-label={`Edit ${semester.title}`} onClick={() => setEditor({ kind: "semester", id: semester.id })}><Pencil size={13} /></button></header>
-              {isOpen && <div className="v2-semester__units">{semesterUnits.map((unit) => <button type="button" key={unit.id} className={`v2-unit-row${selectedUnit?.id === unit.id ? " is-selected" : ""}`} onClick={() => setSelectedUnitId(unit.id)}><span className="v2-unit-row__code">{unit.code}</span><span className="v2-unit-row__title"><strong>{unit.title}</strong><small>{unit.type} · {unit.credits ?? "—"} credits</small></span><StatusBadge status={unit.status} /><ChevronRight size={14} /></button>)}{!semesterUnits.length && <div className="v2-empty-inline">No units in this semester yet.</div>}<button className="v2-semester__add" disabled={mutationPending||domainLoading} onClick={() => { setUnitSemesterId(semester.id); setSelectedUnitId(""); setEditor({ kind: "unit" }); }}><Plus size={13} /> Add academic unit</button></div>}
+              {isOpen && <div className="v2-semester__units">{semesterUnits.map((unit) => {
+                const isUnitOpen = expandedUnitIds.includes(unit.id);
+                const unitChapters = chaptersForUnit(unit);
+                const unitCourses = data.courses.filter((course) => course.curriculumUnitId === unit.id && course.status !== "Archived");
+                const isLoadingChapters = loadingUnitIds.includes(unit.id);
+                const hasKnownChapters = unit.chapters !== undefined || Boolean(loadedUnitChapters[unit.id]);
+                const childNoun = unit.type === "Module" ? "subject" : "chapter";
+                return (
+                  <div key={unit.id} className={`v2-unit-item${isUnitOpen ? " is-open" : ""}`}>
+                    <button
+                      type="button"
+                      className={`v2-unit-row${selectedUnit?.id === unit.id ? " is-selected" : ""}`}
+                      aria-expanded={isUnitOpen}
+                      onClick={() => {
+                        setSelectedUnitId(unit.id);
+                        toggleUnitDropdown(unit);
+                      }}
+                    >
+                      <span className="v2-unit-row__code">{unit.code}</span>
+                      <span className="v2-unit-row__title">
+                        <strong>{unit.title}</strong>
+                        <small>
+                          {unit.type} · {unit.credits ?? "—"} credits
+                          {hasKnownChapters ? ` · ${unitChapters.length} ${unitChapters.length === 1 ? childNoun : `${childNoun}s`}` : ""}
+                        </small>
+                      </span>
+                      <StatusBadge status={unit.status} />
+                      {isUnitOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                    </button>
+                    {isUnitOpen && (
+                      <div className="v2-unit-dropdown">
+                        {isLoadingChapters ? (
+                          <div className="v2-unit-dropdown__empty">Loading {childNoun}s…</div>
+                        ) : (
+                          <>
+                            {unitChapters.length > 0 ? (
+                              <ul className="v2-unit-subjects">
+                                {unitChapters.map((subject) => (
+                                  <li key={subject.id} className="v2-unit-subject-row">
+                                    <span className="v2-unit-subject-row__code">{subject.code || `#${subject.order}`}</span>
+                                    <span className="v2-unit-subject-row__title">{subject.title}</span>
+                                    <StatusBadge status={subject.status} />
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <div className="v2-unit-dropdown__empty">No {childNoun}s in this {unit.type.toLowerCase()} yet.</div>
+                            )}
+                            {unitCourses.length > 0 && (
+                              <div className="v2-unit-courses">
+                                <span className="v2-unit-courses__label">Mapped courses</span>
+                                <ul className="v2-unit-courses__list">
+                                  {unitCourses.map((course) => (
+                                    <li key={course.id} className="v2-unit-course-row">
+                                      <BrandBadge brand={course.brand} />
+                                      <span className="v2-unit-course-row__title">{course.title}</span>
+                                      <StatusBadge status={course.status} />
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}{!semesterUnits.length && <div className="v2-empty-inline">No units in this semester yet.</div>}<button className="v2-semester__add" disabled={mutationPending||domainLoading} onClick={() => { setUnitSemesterId(semester.id); setSelectedUnitId(""); setEditor({ kind: "unit" }); }}><Plus size={13} /> Add academic unit</button></div>}
             </section>;
           })}
           {!semesters.length && <div className="v2-empty"><strong>No semesters yet</strong><span>There are no semesters in this academic year.</span></div>}
@@ -188,7 +293,28 @@ export function CurriculumPage() {
           <header><div><span className="v2-overline">CURRICULUM UNIT</span><div className="v2-unit-inspector__code"><h2>{selectedUnit.code}</h2><span>{selectedUnit.type}</span></div></div></header>
           <div className="v2-unit-inspector__body">
             <h3>{selectedUnit.title}</h3><p>{selectedUnit.description || "No description provided."}</p>
-            <dl className="v2-detail-grid"><div><dt>Institution</dt><dd>{activeInstitution?.shortName}</dd></div><div><dt>Academic year</dt><dd>{selectedYear?.title}</dd></div><div><dt>Semester</dt><dd>{data.semesters.find((item) => item.id === selectedUnit.semesterId)?.title}</dd></div><div><dt>Credits</dt><dd>{selectedUnit.credits ?? "Not set"}</dd></div><div><dt>Status</dt><dd><StatusBadge status={selectedUnit.status} /></dd></div></dl>
+            <dl className="v2-detail-grid">
+              <div><dt>Institution</dt><dd>{activeInstitution?.shortName}</dd></div>
+              <div><dt>Academic year</dt><dd>{selectedYear?.title}</dd></div>
+              <div><dt>Semester</dt><dd>{data.semesters.find((item) => item.id === selectedUnit.semesterId)?.title}</dd></div>
+              <div><dt>Credits</dt><dd>{selectedUnit.credits ?? "Not set"}</dd></div>
+              <div><dt>{selectedUnit.type === "Module" ? "Subjects" : "Chapters"}</dt><dd>{chaptersForUnit(selectedUnit).length}</dd></div>
+              {selectedUnit.resourceCount !== undefined && <div><dt>Resources</dt><dd>{selectedUnit.resourceCount}</dd></div>}
+              <div><dt>Status</dt><dd><StatusBadge status={selectedUnit.status} /></dd></div>
+            </dl>
+            {chaptersForUnit(selectedUnit).length > 0 && (
+              <div className="v2-inspector-subjects">
+                <span className="v2-overline">{selectedUnit.type === "Module" ? "Subjects in module" : "Chapters in subject"}</span>
+                <ul>
+                  {chaptersForUnit(selectedUnit).map((subject) => (
+                    <li key={subject.id}>
+                      <span>{subject.code || `#${subject.order}`}</span>
+                      <strong>{subject.title}</strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
           <footer data-admin-guide-target="curriculum-actions" className="v2-inspector-actions"><button className="admin-v2__button" disabled={mutationPending||domainLoading||unitPosition<=0} onClick={() => void reorderUnit(-1)} title="Move unit up"><ChevronUp size={14} /> Move up</button><button className="admin-v2__button" disabled={mutationPending||domainLoading||unitPosition<0||unitPosition>=unitGroup.length-1} onClick={() => void reorderUnit(1)} title="Move unit down"><ChevronDown size={14} /> Move down</button><button className="admin-v2__button" disabled={mutationPending||domainLoading} onClick={() => setEditor({ kind: "unit", id: selectedUnit.id })}><Pencil size={14} /> Edit unit</button><button className="admin-v2__button is-danger" disabled={mutationPending||domainLoading} onClick={() => setArchiveId(selectedUnit.id)}><X size={14} /> Archive unit</button></footer>
         </> : <div className="v2-empty"><BookOpen size={22} /><strong>No unit selected</strong><span>Choose a unit or add one to this curriculum.</span>{selectedYear && semesters.length > 0 && <button className="admin-v2__button is-primary" disabled={mutationPending||domainLoading} onClick={() => { setUnitSemesterId(semesters[0].id); setEditor({ kind: "unit" }); }}><Plus size={14} /> Add academic unit</button>}</div>}

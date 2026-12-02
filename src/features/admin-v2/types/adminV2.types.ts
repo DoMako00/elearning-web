@@ -37,9 +37,13 @@ export interface InstitutionRecord { id: string; name: string; shortName: string
 export interface CurriculumRecord { id: string; institutionId: string; title: string; status: "Approved" | "Draft"; updatedAt: string; }
 export interface AcademicYearRecord { id: string; curriculumId: string; title: string; order: number; levelNumber?:number; status: "Active" | "Archived"; version?: number; }
 export interface SemesterRecord { id: string; academicYearId: string; title: string; order: number; semesterNumber?:number; status: "Active" | "Archived"; version?: number; }
+export interface CurriculumUnitChapterRecord {
+  id: string; code: string; title: string; order: number; status: "Active" | "Archived";
+}
 export interface CurriculumUnitRecord {
   id: string; institutionId: string; academicYearId: string; semesterId: string; type: "Subject" | "Module";
   code: string; title: string; description: string; status: "Approved" | "Draft" | "Archived"; credits?: number; order: number; version?: number;
+  resourceCount?: number; chapters?: CurriculumUnitChapterRecord[];
 }
 export interface CourseChapter { id: string; courseId: string; title: string; order: number; status: "Active" | "Archived"; updatedAt: string; version?: number; backendStatus?: "draft" | "published" | "archived"; }
 export type LessonStatus = "Draft" | "Published" | "Archived";

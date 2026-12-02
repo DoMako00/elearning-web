@@ -21,7 +21,18 @@ export function mapInstitutionsToCurriculum(institutions: AcademicInstitution[])
       result.academicYears.push({ id: level.id, curriculumId: institution.id, title: level.displayTitle, order: level.sortOrder ?? level.levelNumber, levelNumber:level.levelNumber, status: level.status === "active" ? "Active" : "Archived", version:level.version });
       for (const semester of level.semesters ?? []) {
         result.semesters.push({ id: semester.id, academicYearId: level.id, title: semester.displayTitle, order: semester.sortOrder ?? semester.semesterNumber, semesterNumber:semester.semesterNumber, status: semester.status === "active" ? "Active" : "Archived", version:semester.version });
-        for (const unit of semester.modules ?? []) result.curriculumUnits.push({ id: unit.id, institutionId: institution.id, academicYearId: level.id, semesterId: semester.id, type: canonicalAcademicUnitType(institution.code,level.levelNumber), code: unit.code, title: unit.displayTitle?.trim() || unit.sourceDisplayLabel, description: unit.description ?? "", status: unit.reviewStatus === "approved" ? "Approved" : unit.reviewStatus === "retired" ? "Archived" : "Draft", credits:unit.credits===null||unit.credits===undefined?undefined:Number(unit.credits), order: unit.sortOrder ?? 0, version: unit.version });
+        for (const unit of semester.modules ?? []) {
+          const chapters = (unit.chapters ?? [])
+            .map((chapter) => ({
+              id: chapter.id,
+              code: chapter.code,
+              title: chapter.title,
+              order: chapter.sortOrder ?? 0,
+              status: chapter.status === "retired" ? ("Archived" as const) : ("Active" as const),
+            }))
+            .sort((a, b) => a.order - b.order);
+          result.curriculumUnits.push({ id: unit.id, institutionId: institution.id, academicYearId: level.id, semesterId: semester.id, type: canonicalAcademicUnitType(institution.code,level.levelNumber), code: unit.code, title: unit.displayTitle?.trim() || unit.sourceDisplayLabel, description: unit.description ?? "", status: unit.reviewStatus === "approved" ? "Approved" : unit.reviewStatus === "retired" ? "Archived" : "Draft", credits:unit.credits===null||unit.credits===undefined?undefined:Number(unit.credits), order: unit.sortOrder ?? 0, version: unit.version, resourceCount: unit.resourceCount, chapters });
+        }
       }
     }
   }

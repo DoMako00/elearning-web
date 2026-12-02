@@ -1,7 +1,8 @@
 import { extractApiErrorMessage, requireApiClient } from "../../../app/api/client";
 
 export type BrandCode = "medway" | "elite" | "nexus";
-export interface AcademicUnit { id: string; code: string; sourceDisplayLabel: string; sourceType: "drive_folder"|"admin"; displayTitle: string|null; description: string; credits: number|string|null; academicInstitutionId?: string; academicSemesterId?: string; sortOrder?: number; reviewStatus?: string; version?: number; }
+export interface AcademicUnitChapter { id: string; code: string; title: string; sortOrder: number; status: "active" | "retired"; }
+export interface AcademicUnit { id: string; code: string; sourceDisplayLabel: string; sourceType: "drive_folder"|"admin"; displayTitle: string|null; description: string; credits: number|string|null; academicInstitutionId?: string; academicSemesterId?: string; sortOrder?: number; reviewStatus?: string; version?: number; resourceCount?: number; chapters?: AcademicUnitChapter[]; }
 export interface AcademicSemester { id: string; academicLevelId?: string; semesterNumber: number; displayTitle: string; sortOrder?: number; status: string; version?:number; modules: AcademicUnit[]; }
 export interface AcademicLevel { id: string; levelNumber: number; displayTitle: string; sortOrder?: number; status: string; version?:number; semesters: AcademicSemester[]; }
 export interface AcademicInstitution { id: string; code: string; displayName: string; status: string; version?:number; levels: AcademicLevel[]; }
