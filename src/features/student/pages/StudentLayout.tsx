@@ -1,5 +1,5 @@
 import { SearchBar } from "../../../components/ui/SearchBar";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useState, useSyncExternalStore, useMemo } from "react";
 import { PanelLeft } from "lucide-react";
 import { StudentConnectionNotice } from "../components/StudentFeedback";
@@ -11,7 +11,6 @@ import { useAuth } from "../../../app/providers/AuthProvider";
 import { useStudentProfile } from "../api/useStudentLearning";
 import { useStudentCourseDetail } from "../api/useStudentCourses";
 import { courseBreadcrumb } from "./courseBreadcrumb";
-import { ModuleSubjects } from "./ModuleSubjects";
 import { useMarkStudentNotificationsRead, useStudentNotifications } from "../api/useStudentNotifications";
 import { MessagesProvider } from "../../../app/providers/MessagesProvider";
 import { greenStudentUi } from "../ui/studentUiAssets";
@@ -55,7 +54,7 @@ function StudentLayoutContent() {
   if (isMobile) {
     const mobileCourseDetail = pathname.match(/^\/my-courses\/([^/]+)$/);
     if (mobileCourseDetail) {
-      if (courseDetail?.cataloguePresentation === "module_based" && !new URLSearchParams(location.search).get("subject")) return <ModuleSubjects course={courseDetail} />;
+      if (courseDetail?.cataloguePresentation === "module_based" && !new URLSearchParams(location.search).get("subject")) return <Navigate to="/my-courses" replace />;
       return (
         <RouteErrorBoundary isMobile>
           <Suspense fallback={<RouteLoadingFallback isMobile message="Loading course..." />}>
@@ -226,9 +225,12 @@ function StudentLayoutContent() {
           <div className="student-dashboard__breadcrumb-area">
             {renderBreadcrumb()}
           </div>
-          {isHome && (
+          {(isHome || isMyCourses) && (
             <div className="student-dashboard__search-slot">
-              <SearchBar isLoading={auth.status === "loading"} />
+              <SearchBar
+                isLoading={auth.status === "loading"}
+                placeholder={isMyCourses ? "Search your courses..." : undefined}
+              />
             </div>
           )}
           <div className="student-dashboard__actions">

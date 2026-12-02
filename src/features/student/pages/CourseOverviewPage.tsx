@@ -17,7 +17,7 @@ import {
   StickyNote,
 } from "lucide-react";
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../../app/providers/AuthProvider";
 import { CourseDiscussionPanel } from "../../../components/learning-space/CourseDiscussionPanel";
@@ -43,7 +43,6 @@ import "./CourseOverviewPage.css";
 
 import { CourseHeroArt, CourseMaterialsCard, CourseOverviewSkeleton } from "./CourseOverviewReferenceCards";
 import { toReferenceCourse } from "./referenceCourseMapper";
-import { ModuleSubjects } from "./ModuleSubjects";
 import { subjectCurriculum } from "./subjectCurriculum";
 
 const TABS = [
@@ -193,7 +192,8 @@ export function CourseOverviewPage({ onStartLesson }: CourseOverviewPageProps) {
   if (isLoading) return <CourseOverviewSkeleton />;
   if (error) return <FeedbackState message={error} tone="error" notFound={errorIsNotFound} />;
   if (!course) return <FeedbackState message="This course is not available for this student." />;
-  if (course.cataloguePresentation === "module_based" && !selectedSubjectId) return <ModuleSubjects course={course} />;
+  // The old module hub view is retired; module selection now lives on My Courses.
+  if (course.cataloguePresentation === "module_based" && !selectedSubjectId) return <Navigate to="/my-courses" replace />;
   if (course.cataloguePresentation === "module_based" && !selectedSubject) return <FeedbackState message="This subject is not available in this module." notFound />;
 
   const allLessons = course.chapters.flatMap((chapter) => chapter.lessons);
@@ -233,7 +233,7 @@ export function CourseOverviewPage({ onStartLesson }: CourseOverviewPageProps) {
               <CourseHeroArt artwork={artwork} />
               <div className="course-overview-hero__content">
                 <div className="course-overview-hero__intro">
-                  {selectedSubject && <button type="button" className="module-subjects__return" onClick={() => navigate(`/my-courses/${courseId}`)}>← All subjects</button>}
+                  {selectedSubject && <button type="button" className="module-subjects__return" onClick={() => navigate("/my-courses")}>← My Courses</button>}
                   <span className="course-overview-hero__status">
                     <CirclePlay aria-hidden="true" />
                     {selectedSubject ? "Subject" : course.unitLabel} • {totalLessons} lessons

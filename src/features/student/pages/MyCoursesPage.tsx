@@ -1,11 +1,9 @@
-import { canViewCourseDetails } from "../api/studentCoursesApi";
-import { ArrowRight, Bookmark, CalendarDays, ChevronDown, CirclePlay, Clock3, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, Clock3, Sparkles, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, YAxis } from "recharts";
 import { useAuth } from "../../../app/providers/AuthProvider";
 import { CourseLibrary } from "../../../components/ui/CourseLibrary";
-import { SearchBar } from "../../../components/ui/SearchBar";
 import { MyCoursesSkeleton } from "../../../components/ui/Skeleton";
 import heroBackground from "../../../Assets/dashboard/my-courses-hero-background.webp";
 import { useStudentCourseList } from "../api/useStudentCourses";
@@ -15,7 +13,6 @@ import type { StudentCourse } from "../../../components/ui/CourseLibrary/courses
 import { toReferenceCourse, toSubjectCards } from "./referenceCourseMapper";
 export type { StudentCourse };
 
-function courseRouteState(course: StudentCourse) { return { courseTitle: course.title, courseId: course.id }; }
 function PaceCustomTooltip({ active, payload }: { active?: boolean; payload?: Array<{value: number}> }) {
   return active && payload?.length ? <div className="pace-tooltip">{payload[0].value} lessons</div> : null;
 }
@@ -29,24 +26,29 @@ export function MyCoursesPage() {
   const saved = useStudentSavedCourses();
   const save = useToggleStudentSavedCourse();
   const [statusFilter, setStatusFilter] = useState<"in-progress" | "completed" | "saved">("in-progress");
-  const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<"opened" | "progress" | "title">("opened");
   const [isSortOpen, setIsSortOpen] = useState(false);
   const sortRef = useRef<HTMLDivElement>(null);
   const [selectedCourseId, setSelectedCourseId] = useState("");
+  const [selectedModuleIndex, setSelectedModuleIndex] = useState(0);
+  const [isCarouselHovered, setIsCarouselHovered] = useState(false);
+  const [isCarouselFocused, setIsCarouselFocused] = useState(false);
   const [isPaceMonthly, setIsPaceMonthly] = useState(false);
   const bookmarked = useMemo(() => Object.fromEntries((saved.data ?? []).map((item) => [item.courseId, true])), [saved.data]);
   const enrolledCourses = useMemo(() => [...(mine.data ?? [])].sort((a,b) => {
     const activity = (id: string) => progressQuery.data?.courses.find(item => item.courseId === id)?.lastActivityAt ?? "";
     return activity(b.courseId).localeCompare(activity(a.courseId));
   }).map(course => toReferenceCourse(course, progressQuery.data)), [mine.data, progressQuery.data]);
+  const moduleIds = useMemo(() => new Set((mine.data ?? []).filter(course => course.cataloguePresentation === "module_based").map(course => course.courseId)), [mine.data]);
+  const moduleCourses = useMemo(() => enrolledCourses.filter(course => moduleIds.has(course.id)), [enrolledCourses, moduleIds]);
+  const activeModuleIndex = moduleCourses.length ? selectedModuleIndex % moduleCourses.length : 0;
+  const activeModule = moduleCourses[activeModuleIndex] ?? null;
   const recommendedCourses = useMemo(() => (explore.data ?? []).filter(course => !mine.data?.some(item => item.courseId === course.courseId)).map(course => toReferenceCourse(course, progressQuery.data)), [explore.data, mine.data, progressQuery.data]);
-  const activeFocusCourse = enrolledCourses.find(course => course.id === selectedCourseId) ?? enrolledCourses[0] ?? null;
-  const isModuleBased = activeFocusCourse?.categoryId === "module";
-  const moduleSubjects = useMemo(() => (mine.data ?? []).flatMap(toSubjectCards), [mine.data]);
+  const activeModuleItem = mine.data?.find(course => course.courseId === activeModule?.id);
+  const isModuleBased = Boolean(activeModule);
+  const moduleSubjects = useMemo(() => activeModuleItem ? toSubjectCards(activeModuleItem) : [], [activeModuleItem]);
   const libraryRecommendations = isModuleBased ? [] : recommendedCourses;
   const recommendedCourseIds = libraryRecommendations.map(course => course.id);
-  const canViewFocusCourse = Boolean(activeFocusCourse?.access && canViewCourseDetails({access: activeFocusCourse.access}));
   const inProgressCount = enrolledCourses.filter(course => course.status === "in-progress").length;
   const completedCount = enrolledCourses.filter(course => course.status === "completed").length;
   const savedCount = [...enrolledCourses, ...libraryRecommendations].filter(course => bookmarked[course.id]).length;
@@ -59,6 +61,14 @@ export function MyCoursesPage() {
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, []);
+  useEffect(() => {
+    if (moduleCourses.length < 2 || isCarouselHovered || isCarouselFocused) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = window.setInterval(() => {
+      setSelectedModuleIndex(current => (current + 1) % moduleCourses.length);
+    }, 7000);
+    return () => window.clearInterval(timer);
+  }, [activeModuleIndex, isCarouselFocused, isCarouselHovered, moduleCourses.length]);
   // The API provides a seven-day window only; a monthly series is never invented.
   const pacePoints = isPaceMonthly ? [] : (progressQuery.data?.weekDays ?? []).map(day => ({value: day.completedLessons}));
   const sortLabel = { opened: "Last opened", progress: "Progress: High to Low", title: "Title: A–Z" }[sortBy];
@@ -165,15 +175,6 @@ export function MyCoursesPage() {
                 </ul>
               )}
             </div>
-
-            <div className="my-courses-heading__search">
-              <SearchBar
-                value={searchQuery}
-                placeholder="Search your courses..."
-                onChange={(val) => setSearchQuery(val)}
-                isLoading={isCoursesLoading}
-              />
-            </div>
           </div>
         </header>
 
@@ -189,99 +190,90 @@ export function MyCoursesPage() {
             <span>{coursesError}</span>
             {canRetry ? <button type="button" onClick={() => void mine.refetch()}>Try again</button> : null}
           </div>
-        ) : !activeFocusCourse ? (
-          <div className="dashboard-feedback" role="status">No enrolled subjects are available for this student yet.</div>
+        ) : enrolledCourses.length === 0 ? (
+          <div className="dashboard-feedback" role="status">No enrolled courses or modules are available for this student yet.</div>
         ) : (
         <div className="my-courses-overview">
-          <article
-            className="course-focus-card"
-            aria-label={`Continue ${activeFocusCourse.title}`}
-            style={{ backgroundImage: `url(${heroBackground})` }}
-          >
-            <div className="course-focus-card__art" aria-hidden="true">
-              {activeFocusCourse.heroOverlay ? <img src={activeFocusCourse.heroOverlay} alt="" /> : null}
-              {activeFocusCourse.art === "anatomy" ? <svg viewBox="0 0 520 320" preserveAspectRatio="xMidYMid meet">
-                <g className="course-focus-card__grid">
-                  <path d="M17 70H170M17 103H170M17 136H170M17 169H170M17 202H170M17 235H170M17 268H170M206 28V295M258 28V295M310 28V295M362 28V295M414 28V295M466 28V295" />
-                </g>
-                <g className="course-focus-card__labels">
-                  <path d="M31 77H160M31 132H160M31 187H160" />
-                  <text x="34" y="68">SKELETAL SYSTEM</text>
-                  <text x="34" y="123">MUSCULAR SYSTEM</text>
-                  <text x="34" y="178">BODY STRUCTURE</text>
-                </g>
-                <g className="course-focus-card__skeleton">
-                  <circle cx="350" cy="71" r="36" />
-                  <path d="M325 69h50M350 37v67M332 95l-23 35 18 15 23-20 23 20 18-15-23-35M350 107v59M327 136l-13 66M373 136l13 66M350 166l-28 85M350 166l28 85M317 205l-13 65M383 205l13 65" />
-                  <path d="M322 117q28 33 56 0M323 128q27 34 54 0M328 140q22 26 44 0" />
-                  <path d="M340 61h20M342 82h16" />
-                </g>
-                <g className="course-focus-card__molecules">
-                  <circle cx="455" cy="77" r="8" />
-                  <circle cx="477" cy="96" r="5" />
-                  <circle cx="449" cy="116" r="6" />
-                  <path d="M460 83 473 92M472 100 454 112" />
-                  <circle cx="431" cy="181" r="6" />
-                  <circle cx="462" cy="190" r="9" />
-                  <path d="M437 183 453 188" />
-                </g>
-              </svg> : null}
-            </div>
-
-            <div className="course-focus-card__content">
-              <span className={`course-focus-card__status ${activeFocusCourse.status === "completed" ? "!bg-[#16a34a]! !text-white!" : ""}`}>
-                {activeFocusCourse.status === "completed" ? "Completed" : "Enrolled"}
-              </span>
-              <h2>{activeFocusCourse.title}</h2>
-              <p className="course-focus-card__subtitle">{activeFocusCourse.subtitle}</p>
-              <p className="course-focus-card__lesson">
-                <span>{activeFocusCourse.lessonLabel ?? "Course content"}</span>
-                <strong>{activeFocusCourse.lessonText}</strong>
-              </p>
-              <p className="course-focus-card__availability">
-                <Clock3 aria-hidden="true" />
-                <span>{activeFocusCourse.opened}</span>
-              </p>
-            </div>
-
-            <button
-              type="button"
-              className="course-focus-card__play cursor-pointer"
-              aria-label={canViewFocusCourse ? `Open ${activeFocusCourse.category.toLowerCase()} ${activeFocusCourse.title}` : `${activeFocusCourse.title} details unavailable`}
-              disabled={!canViewFocusCourse}
-              onClick={() => { if (canViewFocusCourse) navigate(`/my-courses/${activeFocusCourse.slug}`, { state: courseRouteState(activeFocusCourse) }); }}
+          {activeModule ? (
+            <article
+              className="course-focus-card course-focus-card--carousel"
+              aria-label="Enrolled modules"
+              aria-roledescription="carousel"
+              onPointerEnter={() => setIsCarouselHovered(true)}
+              onPointerLeave={() => setIsCarouselHovered(false)}
+              onFocusCapture={() => setIsCarouselFocused(true)}
+              onBlurCapture={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsCarouselFocused(false);
+              }}
+              style={{ backgroundImage: `url(${heroBackground})` }}
             >
-              <CirclePlay aria-hidden="true" />
-            </button>
+              <div className="course-focus-card__art" aria-hidden="true">
+                {activeModule.heroOverlay ? <img key={activeModule.id} src={activeModule.heroOverlay} alt="" /> : null}
+              </div>
 
-            <footer className="course-focus-card__footer">
-              <div>
-                <small>Course code</small>
-                <b>{activeFocusCourse.summary}</b>
+              <div
+                key={activeModule.id}
+                className="course-focus-card__content course-focus-card__content--module"
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`Module ${activeModuleIndex + 1} of ${moduleCourses.length}`}
+                aria-live="off"
+              >
+                <span className="course-focus-card__status">Module {activeModuleIndex + 1} of {moduleCourses.length}</span>
+                <h2>{activeModule.title}</h2>
+                <p className="course-focus-card__subtitle">{activeModule.subtitle}</p>
+                <p className="course-focus-card__lesson">
+                  <span>{activeModule.lessonLabel ?? "Course content"}</span>
+                  <strong>{activeModule.lessonText}</strong>
+                </p>
+                <p className="course-focus-card__availability">
+                  <Clock3 aria-hidden="true" />
+                  <span>{activeModule.opened}</span>
+                </p>
               </div>
-              <div className="course-focus-card__actions">
-                <button
-                  type="button"
-                  className={`course-focus-card__bookmark cursor-pointer ${bookmarked[activeFocusCourse.id] ? "is-saved text-[#79f3ae]" : ""}`}
-                  aria-label={`Save ${activeFocusCourse.title}`}
-                  onClick={() => toggleBookmark(activeFocusCourse.id)}
-                >
-                  <Bookmark
-                    aria-hidden="true"
-                    className={bookmarked[activeFocusCourse.id] ? "fill-current" : ""}
-                  />
-                </button>
-                <button
-                  type="button"
-                  className="cursor-pointer"
-                  disabled={!canViewFocusCourse}
-                  onClick={() => { if (canViewFocusCourse) navigate(`/my-courses/${activeFocusCourse.slug}`, { state: courseRouteState(activeFocusCourse) }); }}
-                >
-                  {canViewFocusCourse ? (activeFocusCourse.status === "completed" ? `Review ${activeFocusCourse.category.toLowerCase()}` : `Open ${activeFocusCourse.category.toLowerCase()}`) : "Details unavailable"} <ArrowRight aria-hidden="true" />
-                </button>
+
+              {moduleCourses.length > 1 ? (
+                <div className="course-focus-card__carousel-controls" role="group" aria-label="Module carousel controls">
+                  <button type="button" aria-label="Previous module" onClick={() => setSelectedModuleIndex((activeModuleIndex - 1 + moduleCourses.length) % moduleCourses.length)}>
+                    <ArrowLeft aria-hidden="true" />
+                  </button>
+                  <button type="button" aria-label="Next module" onClick={() => setSelectedModuleIndex((activeModuleIndex + 1) % moduleCourses.length)}>
+                    <ArrowRight aria-hidden="true" />
+                  </button>
+                </div>
+              ) : null}
+
+              <footer className="course-focus-card__footer">
+                <div>
+                  <small>Module code</small>
+                  <b>{activeModule.summary}</b>
+                </div>
+                {moduleCourses.length > 1 ? (
+                  <div className="course-focus-card__carousel-indicators" role="group" aria-label="Choose a module">
+                    <span>{activeModuleIndex + 1} / {moduleCourses.length}</span>
+                    {moduleCourses.map((module, index) => (
+                      <button
+                        key={module.id}
+                        type="button"
+                        className={index === activeModuleIndex ? "is-active" : ""}
+                        aria-label={`Show module ${index + 1}: ${module.title}`}
+                        aria-current={index === activeModuleIndex ? "true" : undefined}
+                        onClick={() => setSelectedModuleIndex(index)}
+                      />
+                    ))}
+                  </div>
+                ) : null}
+              </footer>
+            </article>
+          ) : (
+            <article className="course-focus-card course-focus-card--empty" aria-label="No modules available" style={{ backgroundImage: `url(${heroBackground})` }}>
+              <div className="course-focus-card__content">
+                <span className="course-focus-card__status">Modules</span>
+                <h2>No modules to show</h2>
+                <p className="course-focus-card__subtitle">Your enrolled modules will appear here.</p>
               </div>
-            </footer>
-          </article>
+            </article>
+          )}
 
           <div className="my-courses-overview__summaries">
             <article className="course-summary course-summary--week">
@@ -369,11 +361,11 @@ export function MyCoursesPage() {
         </div>
         )}
 
-        {!isCoursesLoading && !coursesError && enrolledCourses.length > 0 ? (
-          <CourseLibrary courses={isModuleBased ? moduleSubjects : [...enrolledCourses, ...libraryRecommendations]} unitLabel={isModuleBased ? "subject" : "course"} statusFilter={statusFilter} searchQuery={searchQuery} sortBy={sortBy}
+        {!isCoursesLoading && !coursesError && enrolledCourses.length > 0 && (!isModuleBased || moduleSubjects.length > 0) ? (
+          <CourseLibrary courses={isModuleBased ? moduleSubjects : [...enrolledCourses, ...libraryRecommendations]} unitLabel={isModuleBased ? "subject" : "course"} statusFilter={statusFilter} sortBy={sortBy}
             bookmarked={bookmarked} selectedCourseId={selectedCourseId} onSelectCourse={setSelectedCourseId}
             lockedCourseIds={recommendedCourseIds}
-            onToggleBookmark={toggleBookmark} onClearSearch={() => setSearchQuery("")} />
+            onToggleBookmark={toggleBookmark} />
         ) : null}
         {!isCoursesLoading && !coursesError && isModuleBased && moduleSubjects.length === 0 && <p className="module-subjects__catalogue-note" role="status">Subjects will appear here when they are added to your modules.</p>}
       </div>

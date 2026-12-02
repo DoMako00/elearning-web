@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useToast } from "../../../hooks/useToast";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   FileText,
   Lock,
@@ -84,6 +84,8 @@ export const CourseOverviewScreen: React.FC = () => {
       </div>
     );
   }
+  // Module selection now happens in My Courses; keep subject-specific details on this route.
+  if (fullCourse?.cataloguePresentation === "module_based" && !selectedSubjectId) return <Navigate to="/my-courses" replace />;
 
   return (
     <div className="min-h-screen w-full bg-slate-50 flex flex-col text-slate-900 antialiased">
@@ -93,8 +95,8 @@ export const CourseOverviewScreen: React.FC = () => {
       <TopAppBar
         variant="detail"
         title={course.title}
-        backLabel={selectedSubject ? "All subjects" : "My Courses"}
-        onBack={() => navigate(selectedSubject ? `/my-courses/${courseId}` : "/my-courses")}
+        backLabel="My Courses"
+        onBack={() => navigate("/my-courses")}
         rightSlot={
           <button
             type="button"

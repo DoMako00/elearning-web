@@ -60,6 +60,8 @@ export const studentRoutes: RouteObject[] = [
       { path: "instructors", element: withSuspense(InstructorProfilePage) },
       { path: "instructors/:instructorId", element: withSuspense(InstructorProfilePage) },
       { path: "my-courses", element: withSuspense(MyCoursesPage) },
+      // Shared for regular course details and ?subject=... details. Module-only
+      // overview navigation is retired and redirects back to My Courses.
       { path: "my-courses/:slug", element: withSuspense(CourseOverviewPage) },
       { path: "my-courses/:slug/lessons/:lessonId", element: withSuspense(LessonPlayerPage) },
       // Retire the old demo-specific URL aliases. Real course routes use IDs
