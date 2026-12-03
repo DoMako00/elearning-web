@@ -690,27 +690,43 @@
   }
 
   [data-student-portal] .course-overview-page {
-    grid-template-rows: minmax(var(--student-course-frame-min), 1fr);
+    grid-template-rows: minmax(min-content, 1fr);
     gap: 0;
     padding: 0;
   }
 
+  [data-student-portal] .course-overview-page > .course-overview-layout {
+    height: auto;
+    grid-template-rows: minmax(min-content, 1fr);
+  }
+
   [data-student-portal] .course-overview-primary:not(.is-tab-expanded) {
-    grid-template-rows: var(--student-course-hero-height) 46px minmax(0, 1fr);
+    height: auto;
+    grid-template-rows: minmax(240px, 1fr) 46px max-content;
+    grid-auto-rows: auto;
   }
 
-  [data-student-portal] .course-overview-panel--overview {
-    grid-template-rows: minmax(125px, 1.1fr) minmax(min-content, 1fr);
-    overflow-y: auto;
+  [data-student-portal] .course-overview-primary > .course-overview-panel--overview {
+    grid-template-rows: auto auto;
+    overflow: visible;
   }
 
-  [data-student-portal] .course-overview-panel--overview > .course-overview-materials {
-    align-self: stretch;
+  [data-student-portal] .course-overview-panel--overview .course-overview-info-row > .course-overview-card {
+    height: auto;
+    min-height: 0;
   }
 
-  [data-student-portal] .course-overview-panel--overview .course-overview-materials__grid {
-    flex: 1 1 auto;
+  [data-student-portal] .course-overview-panel--overview .course-overview-material {
+    height: auto;
+    min-height: 68px;
+    max-height: none;
   }
+}
+
+[data-student-portal] .course-overview-panel--overview .course-overview-about > p {
+  display: block;
+  overflow: visible;
+  overflow-wrap: anywhere;
 }
 
 /* Stack the course pages at tablet and compact desktop widths. */

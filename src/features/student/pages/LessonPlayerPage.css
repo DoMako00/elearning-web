@@ -57,6 +57,41 @@
   scrollbar-width: thin;
 }
 
+.lesson-player-page .course-overview-primary > .course-overview-panel--overview:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: visible;
+}
+
+.lesson-player-page .course-overview-panel--overview > * {
+  flex: 0 0 auto;
+}
+
+@media (min-width: 1400px) {
+  .lesson-player-page .course-overview-primary:not(.is-tab-expanded) {
+    display: flex;
+    flex-direction: column;
+    min-height: min-content;
+  }
+
+  .lesson-player-page .course-overview-primary:not(.is-tab-expanded) > .lesson-player-slot {
+    flex: 1 0 240px;
+    height: auto;
+    min-height: 240px;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .lesson-player-page .course-overview-primary > :is(.course-overview-tabs, .course-overview-panel--overview, .dashboard-feedback--error) {
+    flex: 0 0 auto;
+  }
+
+  .lesson-player-page .course-overview-tabs {
+    min-height: 46px;
+  }
+}
+
 .lesson-player-heading__actions {
   display: flex;
   align-items: center;
@@ -1012,7 +1047,7 @@
 
   .lesson-player-page .course-overview-info-row {
     display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)) !important;
     gap: 14px !important;
     height: auto !important;
   }
