@@ -33,6 +33,7 @@ function subscribeToSidebarBreakpoint(onChange: () => void) {
 
 function StudentLayoutContent() {
   const compactSidebar = useSyncExternalStore(subscribeToSidebarBreakpoint, () => window.matchMedia(compactSidebarQuery).matches);
+  const [lessonHeaderSlot, setLessonHeaderSlot] = useState<HTMLDivElement | null>(null);
   const [sidebarOverride, setSidebarOverride] = useState<boolean | null>(null);
   const sidebarCollapsed = sidebarOverride ?? compactSidebar;
   const isMobile = useIsMobile();
@@ -233,6 +234,7 @@ function StudentLayoutContent() {
               />
             </div>
           )}
+          {isLessonPlayer && <div className="student-dashboard__lesson-slot" ref={setLessonHeaderSlot} />}
           <div className="student-dashboard__actions">
             {auth.status === "authenticated" ? (
               <UserHeaderActions
@@ -271,7 +273,7 @@ function StudentLayoutContent() {
           </div>
         </header>
         <div className="student-dashboard__content">
-          <Outlet />
+          <Outlet context={lessonHeaderSlot} />
         </div>
       </div>
     </AppShell>

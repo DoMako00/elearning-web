@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { LessonPlayerSkeleton } from "../../../components/ui/Skeleton";
 import {
   ArrowRight,
@@ -24,7 +25,7 @@ import {
   FolderOpen
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { fetchScopedCourseDetail } from "../api/useStudentCourses";
 import { selectLessonMedia } from "../api/selectLessonMedia";
 import { useStudentScope } from "../scope/StudentScopeProvider";
@@ -427,6 +428,7 @@ function MaterialsCard({ className = "", hidden = false, materials = [], onOpen 
 }
 
 function StudentLessonPlayerContent({ course, lessonId, mediaAssetId, mediaUrl, mediaType, videoPlayback }: { course: StudentCourseDetail; lessonId: string; mediaAssetId: string; mediaUrl: string; mediaType: "video" | "pdf"; videoPlayback?: StudentVideoPlaybackState }) {
+  const lessonHeaderSlot = useOutletContext<HTMLDivElement | null | undefined>();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<LessonTabId>("overview");
   const modules: CourseModule[] = course.chapters.map((chapter, index) => ({
@@ -521,22 +523,26 @@ function StudentLessonPlayerContent({ course, lessonId, mediaAssetId, mediaUrl, 
       ?.focus();
   };
 
+  const lessonHeading = (
+    <header className="course-overview-heading">
+      <div className="course-overview-heading__row">
+        <div>
+          <h1 id="lesson-player-title">{current.title}</h1>
+          <p><span>Lesson {lessonIndex + 1} of {allLessons.length}</span><i /><span>{current.module.title}</span>
+            <em className={`lesson-player-status${isComplete ? " is-complete" : ""}`}>{isComplete ? "Completed" : progressStatus === "in_progress" ? "In progress" : "Not started"}</em>
+          </p>
+        </div>
+        <nav className="lesson-player-heading__actions" aria-label="Lesson navigation">
+          <button type="button" className="course-overview-heading__bookmark" disabled={!previous} onClick={() => previous && openLesson(previous.id)} aria-label="Previous lesson"><ChevronLeft aria-hidden="true" /></button>
+          <button type="button" className="course-overview-heading__bookmark" disabled={!next} onClick={() => next && openLesson(next.id)} aria-label="Next lesson"><ChevronRight aria-hidden="true" /></button>
+        </nav>
+      </div>
+    </header>
+  );
+
   return (
     <section className="course-overview-page lesson-player-page" aria-labelledby="lesson-player-title">
-      <header className="course-overview-heading">
-        <div className="course-overview-heading__row">
-          <div>
-            <h1 id="lesson-player-title">{current.title}</h1>
-            <p><span>Lesson {lessonIndex + 1} of {allLessons.length}</span><i /><span>{current.module.title}</span>
-              <em className={`lesson-player-status${isComplete ? " is-complete" : ""}`}>{isComplete ? "Completed" : progressStatus === "in_progress" ? "In progress" : "Not started"}</em>
-            </p>
-          </div>
-          <nav className="lesson-player-heading__actions" aria-label="Lesson navigation">
-            <button type="button" className="course-overview-heading__bookmark" disabled={!previous} onClick={() => previous && openLesson(previous.id)} aria-label="Previous lesson"><ChevronLeft aria-hidden="true" /></button>
-            <button type="button" className="course-overview-heading__bookmark" disabled={!next} onClick={() => next && openLesson(next.id)} aria-label="Next lesson"><ChevronRight aria-hidden="true" /></button>
-          </nav>
-        </div>
-      </header>
+      {lessonHeaderSlot ? createPortal(lessonHeading, lessonHeaderSlot) : lessonHeading}
       <div className="course-overview-layout">
         <div className={`course-overview-primary${activeTab === "overview" ? "" : " is-tab-expanded"}`}>
           <div className="lesson-player-slot h-full min-h-0" hidden={activeTab !== "overview"}>
