@@ -1,7 +1,6 @@
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, ChevronDown, Clock3, Layers3, Sparkles, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Area, AreaChart, ResponsiveContainer, Tooltip, YAxis } from "recharts";
 import { useAuth } from "../../../app/providers/AuthProvider";
 import { CourseLibrary } from "../../../components/ui/CourseLibrary";
 import { MyCoursesSkeleton } from "../../../components/ui/Skeleton";
@@ -14,9 +13,7 @@ import type { StudentCourse } from "../../../components/ui/CourseLibrary/courses
 import { toReferenceCourse, toSubjectCards } from "./referenceCourseMapper";
 export type { StudentCourse };
 
-function PaceCustomTooltip({ active, payload }: { active?: boolean; payload?: Array<{value: number}> }) {
-  return active && payload?.length ? <div className="pace-tooltip">{payload[0].value} lessons</div> : null;
-}
+const paceWeekday = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" });
 
 export function MyCoursesPage() {
   const navigate = useNavigate();
@@ -71,7 +68,8 @@ export function MyCoursesPage() {
     return () => window.clearInterval(timer);
   }, [activeModuleIndex, isCarouselFocused, isCarouselHovered, moduleCourses.length]);
   // The API provides a seven-day window only; a monthly series is never invented.
-  const pacePoints = isPaceMonthly ? [] : (progressQuery.data?.weekDays ?? []).map(day => ({value: day.completedLessons}));
+  const paceDays = progressQuery.data?.weekDays ?? [];
+  const paceMax = Math.max(1, ...paceDays.map(day => day.completedLessons));
   const sortLabel = { opened: "Last opened", progress: "Progress: High to Low", title: "Title: A–Z" }[sortBy];
   const showLibraryRow = !isCoursesLoading && auth.status === "authenticated" && !coursesError && (
     (enrolledCourses.length > 0 && (!isModuleBased || moduleSubjects.length > 0)) ||
@@ -345,37 +343,28 @@ export function MyCoursesPage() {
                       <TrendingUp aria-hidden="true" />
                     </div>
                   </header>
-                  <div className="pace-chart-container" role="status" aria-label={isPaceMonthly ? "Monthly activity is unavailable" : "Recorded weekly lesson activity"}>
-                    {isPaceMonthly || progressQuery.isError ? <p>{isPaceMonthly ? "Monthly activity is not available." : "Activity could not be loaded."}</p> : null}
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart
-                        data={pacePoints}
-                        margin={{ top: 8, right: 4, bottom: 0, left: 4 }}
-                      >
-                        <defs>
-                          <linearGradient id="paceFillGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#24ad68" stopOpacity={0.25} />
-                            <stop offset="100%" stopColor="#24ad68" stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <YAxis domain={[0, "auto"]} hide width={0} />
-                        <Tooltip content={<PaceCustomTooltip />} cursor={false} />
-                        <Area
-                          type="monotone"
-                          dataKey="value"
-                          stroke="#24ad68"
-                          strokeWidth={2.5}
-                          fill="url(#paceFillGradient)"
-                          dot={false}
-                          activeDot={{
-                            r: 5,
-                            fill: "#24ad68",
-                            stroke: "#fff",
-                            strokeWidth: 2,
-                          }}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                  <div className="pace-chart-container">
+                    {!isPaceMonthly && !progressQuery.isError && paceDays.length > 0 ? (
+                      <ol className="pace-bars" aria-label="Lessons completed each day">
+                        {paceDays.map(day => {
+                          const weekday = paceWeekday.format(new Date(day.date));
+                          const description = `${weekday}: ${day.completedLessons} ${day.completedLessons === 1 ? "lesson" : "lessons"}`;
+                          return (
+                            <li key={day.date} title={description}>
+                              <span className="sr-only">{description}</span>
+                              <span className="pace-bars__track" aria-hidden="true">
+                                <i style={{ height: `${100 * day.completedLessons / paceMax}%` }} />
+                              </span>
+                              <small aria-hidden="true">{weekday}</small>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    ) : (
+                      <span className="pace-chart-message" role="status">
+                        {isPaceMonthly ? "Monthly activity is not available." : progressQuery.isError ? "Activity could not be loaded." : progressQuery.isLoading ? "Loading activity…" : "No activity recorded."}
+                      </span>
+                    )}
                   </div>
                   <p>
                     <Sparkles aria-hidden="true" />
