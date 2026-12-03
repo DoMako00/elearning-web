@@ -9,7 +9,7 @@
   box-sizing: border-box;
   overflow-y: auto;
   overflow-x: hidden;
-  background-color: var(--color-bg-subtle, #f8faf9);
+  background-color: transparent;
 }
 
 .calendar-container {

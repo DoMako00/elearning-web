@@ -24,6 +24,18 @@ import { RouteLoadingFallback } from "../../../components/layout/RouteLoadingFal
 const CourseOverviewScreen = lazy(() => import("../../../components/mobile/screens/CourseOverviewScreen").then((m) => ({ default: m.CourseOverviewScreen })));
 
 const compactSidebarQuery = "(max-width: 1535px)";
+const sidebarPreferenceKey = "student.sidebar.preference";
+
+function readSidebarPreference(): boolean | null {
+  try {
+    const preference = window.localStorage.getItem(sidebarPreferenceKey);
+    if (preference === "collapsed") return true;
+    if (preference === "expanded") return false;
+  } catch {
+    // Use the responsive default when browser storage is unavailable.
+  }
+  return null;
+}
 
 function subscribeToSidebarBreakpoint(onChange: () => void) {
   const media = window.matchMedia(compactSidebarQuery);
@@ -34,8 +46,17 @@ function subscribeToSidebarBreakpoint(onChange: () => void) {
 function StudentLayoutContent() {
   const compactSidebar = useSyncExternalStore(subscribeToSidebarBreakpoint, () => window.matchMedia(compactSidebarQuery).matches);
   const [lessonHeaderSlot, setLessonHeaderSlot] = useState<HTMLDivElement | null>(null);
-  const [sidebarOverride, setSidebarOverride] = useState<boolean | null>(null);
+  const [sidebarOverride, setSidebarOverride] = useState(readSidebarPreference);
   const sidebarCollapsed = sidebarOverride ?? compactSidebar;
+  const toggleSidebar = () => {
+    const nextCollapsed = !sidebarCollapsed;
+    setSidebarOverride(nextCollapsed);
+    try {
+      window.localStorage.setItem(sidebarPreferenceKey, nextCollapsed ? "collapsed" : "expanded");
+    } catch {
+      // Keep the toggle usable even when browser storage is unavailable.
+    }
+  };
   const isMobile = useIsMobile();
   const location = useLocation();
   const navigate = useNavigate();
@@ -193,7 +214,7 @@ function StudentLayoutContent() {
   const isScrollablePage = isTestXP || isTestStreak || isTestInactivity;
 
   return (
-    <AppShell sidebarCollapsed={sidebarCollapsed} onToggleSidebar={() => setSidebarOverride(!sidebarCollapsed)}>
+    <AppShell sidebarCollapsed={sidebarCollapsed} onToggleSidebar={toggleSidebar}>
       <div
         className={`student-dashboard${isHome ? " student-dashboard--home" : ""}${
           isProfile ? " student-dashboard--profile" : ""

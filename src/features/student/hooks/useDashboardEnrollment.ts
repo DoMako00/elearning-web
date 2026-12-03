@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { DashboardEnrollmentState } from "../../../app/config/env";
 import { useAuth } from "../../../app/providers/AuthProvider";
 import { canViewCourseDetails, type StudentCourseItem } from "../api/studentCoursesApi";
-import { fetchScopedCourseList, studentCourseKeys } from "../api/useStudentCourses";
+import { fetchScopedCourseList, studentCourseKeys, useStudentCourseList } from "../api/useStudentCourses";
 import { classifyStudentApiError, type ClassifiedStudentApiError } from "../api/studentApiErrors";
 import { useStudentScope } from "../scope/StudentScopeProvider";
 
@@ -26,47 +25,26 @@ function toEnrollment(course: StudentCourseItem): DashboardEnrollment {
   return { id: course.courseId };
 }
 
-export function useDashboardEnrollment() {
+export function useDashboardEnrollment(): DashboardEnrollmentViewModel & { retry: () => void } {
   const auth = useAuth();
-  const scope = useStudentScope();
-  const [retryIndex, setRetryIndex] = useState(0);
-  const [viewModel, setViewModel] = useState<DashboardEnrollmentViewModel>({
-    status: "loading",
-    enrolledCourses: [],
-    courses: [],
-  });
+  const enrollment = useStudentCourseList("mine");
+  const retry = () => {
+    if (auth.status === "authenticated") void enrollment.refetch();
+  };
 
-  const retry = useCallback(() => {
-    setRetryIndex((current) => current + 1);
-  }, []);
+  if (auth.status === "loading") return { status: "loading", courses: [], enrolledCourses: [], retry };
+  if (auth.status !== "authenticated") return { status: "empty", courses: [], enrolledCourses: [], retry };
 
-  useEffect(() => {
-    if (auth.status === "loading") {
-      setViewModel({ status: "loading", enrolledCourses: [], courses: [] });
-      return;
+  if (enrollment.data === undefined) {
+    if (enrollment.isError) {
+      return { status: "error", courses: [], enrolledCourses: [], error: classifyStudentApiError(enrollment.error), retry };
     }
+    return { status: "loading", courses: [], enrolledCourses: [], retry };
+  }
 
-    if (auth.status !== "authenticated") {
-      setViewModel({ status: "empty", enrolledCourses: [], courses: [] });
-      return;
-    }
-
-    const controller = new AbortController();
-    setViewModel({ status: "loading", enrolledCourses: [], courses: [] });
-    void fetchScopedCourseList(scope, "mine", controller.signal)
-      .then((courses) => {
-        if (controller.signal.aborted) return;
-        const enrolledCourses = courses.filter(isEnrolledCourse).map(toEnrollment);
-        setViewModel({ status: enrolledCourses.length ? "enrolled" : "empty", enrolledCourses, courses });
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setViewModel({ status: "error", enrolledCourses: [], courses: [], error: classifyStudentApiError(error) });
-      });
-    return () => controller.abort();
-  }, [auth.status, scope, retryIndex]);
-
-  return { ...viewModel, retry };
+  const courses = enrollment.data;
+  const enrolledCourses = courses.filter(isEnrolledCourse).map(toEnrollment);
+  return { status: enrolledCourses.length ? "enrolled" : "empty", courses, enrolledCourses, retry };
 }
 
 /** Explore is a separate real catalogue read: the enrolled-course list cannot supply recommendations. */
