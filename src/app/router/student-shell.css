@@ -276,7 +276,15 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
-[data-student-portal] .page-breadcrumb--my-courses .page-breadcrumb__pulse-canvas { display: none; }
+[data-student-portal] .page-breadcrumb--my-courses .page-breadcrumb__item--trail:first-child {
+  flex-shrink: 0;
+}
+
+[data-student-portal] .page-breadcrumb--my-courses .page-breadcrumb__trail-text {
+  max-width: 22ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .student-dashboard__sidebar-toggle {
   display: grid;
@@ -579,9 +587,15 @@
 }
 
 @media (min-width: 1400px) {
-  [data-student-portal] {
-    --student-course-hero-height: clamp(300px, 42dvh, 520px);
-    --student-course-frame-min: calc(var(--student-course-hero-height) + 330px + 2 * var(--student-course-gap));
+  [data-student-portal] .student-dashboard__content:has(> :is(.student-page--courses, .course-overview-page)) {
+    container-type: size;
+  }
+
+  [data-student-portal] :is(.student-page--courses, .course-overview-page) {
+    --student-course-library-height: clamp(270px, 35cqh, 330px);
+    --student-course-library-controls: 68px;
+    --student-course-hero-height: max(280px, calc(100cqh - var(--student-course-library-height) - var(--student-course-library-controls)));
+    --student-course-frame-min: calc(280px + 270px + var(--student-course-library-controls));
   }
 
   [data-student-portal] .student-page--courses,
@@ -612,7 +626,7 @@
   }
 
   [data-student-portal] .my-courses-content-grid--with-library {
-    grid-template-rows: var(--student-course-hero-height) auto minmax(270px, 1fr);
+    grid-template-rows: var(--student-course-hero-height) auto var(--student-course-library-height);
     row-gap: 12px;
   }
 
@@ -654,7 +668,7 @@
   }
 
   [data-student-portal] .my-courses-library-row .course-library__header {
-    justify-content: flex-start;
+    justify-content: space-between;
     flex-wrap: wrap;
   }
 
@@ -670,6 +684,11 @@
     height: 100%;
   }
 
+  [data-student-portal] .my-courses-library-row .course-library__art {
+    height: auto;
+    flex-basis: 52%;
+  }
+
   [data-student-portal] .course-overview-page {
     grid-template-rows: minmax(var(--student-course-frame-min), 1fr);
     gap: 0;
@@ -681,8 +700,16 @@
   }
 
   [data-student-portal] .course-overview-panel--overview {
-    grid-template-rows: minmax(125px, 1fr) auto;
+    grid-template-rows: minmax(125px, 1.1fr) minmax(min-content, 1fr);
     overflow-y: auto;
+  }
+
+  [data-student-portal] .course-overview-panel--overview > .course-overview-materials {
+    align-self: stretch;
+  }
+
+  [data-student-portal] .course-overview-panel--overview .course-overview-materials__grid {
+    flex: 1 1 auto;
   }
 }
 

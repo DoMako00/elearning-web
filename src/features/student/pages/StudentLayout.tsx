@@ -124,12 +124,14 @@ function StudentLayoutContent() {
       return selectedSubject ? (
         <PageBreadcrumb
           className="page-breadcrumb--my-courses"
-          trail={[{ label: "My Courses", to: "/my-courses" }, { label: currentCourseTitle, to: `/my-courses/${currentCourseId}` }]}
+          pulseOnFirstItem
+          trail={[{ label: "My Courses", to: "/my-courses" }, { label: currentCourseTitle }]}
           title={selectedSubject.title}
         />
       ) : (
         <PageBreadcrumb
           className="page-breadcrumb--my-courses"
+          pulseOnFirstItem
           trail={[{ label: "My Courses", to: "/my-courses" }]}
           title={currentCourseTitle}
         />
@@ -140,9 +142,10 @@ function StudentLayoutContent() {
       return (
         <PageBreadcrumb
           className="page-breadcrumb--my-courses"
+          pulseOnFirstItem
           trail={[
             { label: "My Courses", to: "/my-courses" },
-            { label: currentCourseTitle.toUpperCase(), to: `/my-courses/${currentCourseId}` },
+            { label: currentCourseTitle, to: courseDetail?.cataloguePresentation === "module_based" ? undefined : `/my-courses/${currentCourseId}` },
           ]}
           title={selectionTitle}
         />

@@ -152,7 +152,19 @@
   max-width: min(420px, 70%);
   flex-direction: column;
   gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 75%);
+  color: #fff;
   pointer-events: none;
+}
+
+/* Blend against the visible frame, including video served from another origin. */
+@supports (mix-blend-mode: difference) {
+  .lesson-player__overlay {
+    background: transparent;
+    mix-blend-mode: difference;
+  }
 }
 
 .lesson-player__overlay span {
@@ -163,7 +175,7 @@
 }
 
 .lesson-player__overlay small {
-  color: #d5eee0;
+  color: inherit;
   font-size: 12px;
   line-height: 1.35;
 }

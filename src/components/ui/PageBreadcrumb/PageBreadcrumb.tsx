@@ -17,6 +17,7 @@ export interface PageBreadcrumbProps {
   meta?: ReactNode;
   className?: string;
   renderH1?: boolean;
+  pulseOnFirstItem?: boolean;
 }
 
 export function PageBreadcrumb({
@@ -26,8 +27,10 @@ export function PageBreadcrumb({
   meta,
   className,
   renderH1 = true,
+  pulseOnFirstItem = false,
 }: PageBreadcrumbProps) {
   const shouldReduceMotion = useReducedMotion();
+  const pulseOnTrail = pulseOnFirstItem && trail.length > 0;
 
   const chipTransition: Transition = shouldReduceMotion
     ? { duration: 0 }
@@ -64,13 +67,16 @@ export function PageBreadcrumb({
             animate={{ opacity: 1, x: 0 }}
             transition={trailTransition}
           >
-            {item.to ? (
-              <Link to={item.to} className="page-breadcrumb__trail-link">
-                {item.label}
-              </Link>
-            ) : (
-              <span className="page-breadcrumb__trail-text">{item.label}</span>
-            )}
+            <span className="page-breadcrumb__title-wrapper">
+              {item.to ? (
+                <Link to={item.to} className="page-breadcrumb__trail-link" title={item.label}>
+                  {item.label}
+                </Link>
+              ) : (
+                <span className="page-breadcrumb__trail-text" title={item.label}>{item.label}</span>
+              )}
+              {pulseOnTrail && index === 0 && <BreadcrumbEcg bpm={72} />}
+            </span>
             <ChevronRight
               size={13}
               strokeWidth={2.4}
@@ -106,7 +112,7 @@ export function PageBreadcrumb({
             )}
 
             {/* Animated Canvas ECG — oscilloscope sweep beneath heading */}
-            <BreadcrumbEcg bpm={72} />
+            {!pulseOnTrail && <BreadcrumbEcg bpm={72} />}
           </motion.div>
         </li>
 
