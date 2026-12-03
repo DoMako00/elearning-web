@@ -17,11 +17,68 @@
   letter-spacing: .045em;
 }
 
-.student-page--courses .course-focus-card__lesson {
+.student-page--courses .course-focus-card--carousel::before {
+  background:
+    radial-gradient(ellipse at 24% -63%, transparent 55%, rgb(82 209 151 / 17%) 66%, transparent 66.4%),
+    radial-gradient(ellipse at 87% 125%, transparent 36%, rgb(120 230 174 / 21%) 36.4%, rgb(37 145 103 / 13%) 45%, transparent 46%),
+    radial-gradient(ellipse at 80% 67%, rgb(70 176 128 / 43%), transparent 48%),
+    linear-gradient(110deg, #07392e 4%, rgb(9 76 53 / 72%) 49%, transparent 78%);
+}
+
+.student-page--courses .course-focus-card--carousel .course-focus-card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: linear-gradient(110deg, #197755, #10523e);
+}
+
+.student-page--courses .course-focus-card--carousel h2 {
+  text-wrap: balance;
+  font-size: clamp(1.55rem, 2.35vw, 2.8rem);
+  line-height: 1.05;
+}
+
+.student-page--courses .module-activity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: fit-content;
   max-width: 100%;
-  padding-top: 9px;
-  border-top: 1px solid rgb(171 234 202 / 32%);
+  margin-top: 4px;
+  padding: 6px 12px;
+  border-inline-start: 2px solid #85e5b4;
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(95deg, rgb(120 218 165 / 15%), transparent);
+}
+
+.module-activity > svg { flex: none; color: #9eebc3; }
+.module-activity small, .module-activity strong { display: block; }
+.module-activity small {
+  color: #b9dfcd;
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.module-activity strong { color: #f6fff9; line-height: 1.25; overflow-wrap: anywhere; }
+
+@media (max-width: 700px) {
+  .student-page--courses .course-focus-card--carousel .course-focus-card__content--module {
+    width: 100%;
+    padding-inline-end: 18px;
+  }
+  .student-page--courses .course-focus-card--carousel:has(.course-focus-card__carousel-controls) h2 {
+    margin-top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .student-page--courses .course-focus-card--carousel .course-focus-card__art > img {
+    animation: module-art-arrive 850ms cubic-bezier(.2,.75,.25,1) both;
+  }
+  @keyframes module-art-arrive {
+    from { transform: translate(2%, 2%) scale(.97); }
+    to { transform: none; }
+  }
 }
 
 .student-page--courses .course-focus-card__footer b {

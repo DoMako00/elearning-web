@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, Clock3, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, ChevronDown, Clock3, Layers3, Sparkles, TrendingUp } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, YAxis } from "recharts";
@@ -123,13 +123,16 @@ export function MyCoursesPage() {
                       aria-label={`Module ${activeModuleIndex + 1} of ${moduleCourses.length}`}
                       aria-live="off"
                     >
-                      <span className="course-focus-card__status">Module {activeModuleIndex + 1} of {moduleCourses.length}</span>
+                      <span className="course-focus-card__status"><Layers3 size={14} aria-hidden="true" /> Module {activeModuleIndex + 1} of {moduleCourses.length}</span>
                       <h2>{activeModule.title}</h2>
                       <p className="course-focus-card__subtitle">{activeModule.subtitle}</p>
-                      <p className="course-focus-card__lesson">
-                        <span>{activeModule.lessonLabel ?? "Course content"}</span>
-                        <strong>{activeModule.lessonText}</strong>
-                      </p>
+                      <div className="module-activity">
+                        <BookOpen size={20} aria-hidden="true" />
+                        <div>
+                          <small>{activeModule.lessonLabel ?? "Course content"}</small>
+                          <strong>{activeModule.lessonText}</strong>
+                        </div>
+                      </div>
                       <p className="course-focus-card__availability">
                         <Clock3 aria-hidden="true" />
                         <span>{activeModule.opened}</span>
