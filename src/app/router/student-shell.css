@@ -311,7 +311,8 @@
 }
 
 [data-student-portal] .student-dashboard--home .student-dashboard__content {
-  overflow: clip;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding-top: calc(var(--student-grid-gap) + 2px) !important;
 }
 

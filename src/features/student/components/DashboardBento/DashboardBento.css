@@ -1217,3 +1217,24 @@
     .home-bento .home-course__copy h3 { line-height: 1.2; }
   }
 }
+
+@media (min-width: 1200px) {
+  [data-student-portal] .home-bento {
+    min-height: 100%;
+    grid-template-rows:
+      minmax(max-content, 2.5fr)
+      minmax(max-content, 0.95fr)
+      minmax(max-content, 1.9fr)
+      minmax(max-content, 1.74fr);
+    gap: clamp(8px, 1.55dvh, var(--student-grid-gap));
+  }
+
+  .home-bento > .home-shortcuts,
+  .home-bento > .home-bento__metrics {
+    margin-top: 0;
+  }
+
+  .home-bento > .home-follow-up {
+    grid-template-rows: auto 1fr;
+  }
+}
