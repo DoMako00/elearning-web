@@ -113,6 +113,28 @@
   isolation: isolate;
 }
 
+.lesson-player--skeleton {
+  place-items: center;
+  background: #062d23;
+}
+
+.lesson-player-skeleton__controls {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  left: 14px;
+  display: grid;
+  gap: 9px;
+  padding-top: 22px;
+}
+
+.lesson-player-skeleton__controls > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .lesson-player__video {
   width: 100%;
   height: 100%;

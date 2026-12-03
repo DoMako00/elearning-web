@@ -52,7 +52,7 @@ export function MyCoursesPage() {
   const inProgressCount = enrolledCourses.filter(course => course.status === "in-progress").length;
   const completedCount = enrolledCourses.filter(course => course.status === "completed").length;
   const savedCount = [...enrolledCourses, ...libraryRecommendations].filter(course => bookmarked[course.id]).length;
-  const isCoursesLoading = mine.isPending;
+  const isCoursesLoading = auth.status !== "unauthenticated" && mine.isPending;
   const coursesError = mine.isError ? classifyStudentApiError(mine.error).message : null;
   const canRetry = !mine.isError || ["unavailable", "unknown"].includes(classifyStudentApiError(mine.error).kind);
   const toggleBookmark = (courseId: string) => save.mutate({ courseId, saved: !bookmarked[courseId] });
@@ -72,14 +72,18 @@ export function MyCoursesPage() {
   // The API provides a seven-day window only; a monthly series is never invented.
   const pacePoints = isPaceMonthly ? [] : (progressQuery.data?.weekDays ?? []).map(day => ({value: day.completedLessons}));
   const sortLabel = { opened: "Last opened", progress: "Progress: High to Low", title: "Title: A–Z" }[sortBy];
+  const showLibraryRow = !isCoursesLoading && auth.status === "authenticated" && !coursesError && (
+    (enrolledCourses.length > 0 && (!isModuleBased || moduleSubjects.length > 0)) ||
+    (isModuleBased && moduleSubjects.length === 0)
+  );
+  if (isCoursesLoading) return <MyCoursesSkeleton />;
+
   return (
     <section className="student-page student-page--courses" aria-labelledby="my-courses-title">
       <div className="my-courses-workspace">
-        <div className="my-courses-content-grid">
-          <main className="my-courses-main-column">
-            {isCoursesLoading ? (
-              <MyCoursesSkeleton />
-            ) : auth.status !== "authenticated" ? (
+        <div className={`my-courses-content-grid${showLibraryRow ? " my-courses-content-grid--with-library" : ""}`}>
+          <section className="my-courses-main-column">
+            {auth.status !== "authenticated" ? (
               <div className="dashboard-feedback" role="status">
                 <strong>Sign in to view your courses.</strong>
                 <button type="button" onClick={() => navigate("/auth/sign-in", { state: { from: "/" } })}>Sign in</button>
@@ -177,14 +181,7 @@ export function MyCoursesPage() {
               </div>
             )}
 
-        {!isCoursesLoading && !coursesError && enrolledCourses.length > 0 && (!isModuleBased || moduleSubjects.length > 0) ? (
-          <CourseLibrary courses={isModuleBased ? moduleSubjects : [...enrolledCourses, ...libraryRecommendations]} unitLabel={isModuleBased ? "subject" : "course"} statusFilter={statusFilter} sortBy={sortBy}
-            bookmarked={bookmarked} selectedCourseId={selectedCourseId} onSelectCourse={setSelectedCourseId}
-            lockedCourseIds={recommendedCourseIds}
-            onToggleBookmark={toggleBookmark} />
-        ) : null}
-        {!isCoursesLoading && !coursesError && isModuleBased && moduleSubjects.length === 0 && <p className="module-subjects__catalogue-note" role="status">Subjects will appear here when they are added to your modules.</p>}
-          </main>
+          </section>
           <aside className="my-courses-side-column">
             <header className="my-courses-heading">
               <div className="my-courses-heading__controls" aria-label="Course status controls">
@@ -374,6 +371,17 @@ export function MyCoursesPage() {
               </div>
             ) : null}
           </aside>
+          {showLibraryRow ? (
+            <section className="my-courses-library-row" aria-label="Course library">
+              {!isModuleBased || moduleSubjects.length > 0 ? (
+                <CourseLibrary courses={isModuleBased ? moduleSubjects : [...enrolledCourses, ...libraryRecommendations]} unitLabel={isModuleBased ? "subject" : "course"} statusFilter={statusFilter} sortBy={sortBy}
+                  bookmarked={bookmarked} selectedCourseId={selectedCourseId} onSelectCourse={setSelectedCourseId}
+                  lockedCourseIds={recommendedCourseIds}
+                  onToggleBookmark={toggleBookmark} />
+              ) : null}
+              {isModuleBased && moduleSubjects.length === 0 ? <p className="module-subjects__catalogue-note" role="status">Subjects will appear here when they are added to your modules.</p> : null}
+            </section>
+          ) : null}
         </div>
       </div>
     </section>

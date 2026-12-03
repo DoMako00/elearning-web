@@ -4,6 +4,11 @@ import { Skeleton, SkeletonText, SkeletonAvatar, SkeletonCard } from "./Skeleton
 // grid stylesheet here as well because the route fallback can render before
 // DashboardBento itself (and its CSS) has been imported.
 import "../../../features/student/components/DashboardBento/DashboardBento.css";
+// Route-level fallbacks can render before their lazy page chunks have loaded.
+// Load the page styles here so the loading layout uses the same responsive grid.
+import "../../../features/student/components/CourseLibrary/CourseLibrary.css";
+import "../../../features/student/pages/CourseOverviewPage.css";
+import "../../../features/student/pages/LessonPlayerPage.css";
 
 /**
  * Universal Card Skeleton container with customizable layout
@@ -105,52 +110,69 @@ export const HomeDashboardSkeleton: React.FC = () => (
  */
 export const MyCoursesSkeleton: React.FC = () => {
   return (
-    <section className="student-page student-page--my-courses space-y-5" aria-busy="true" aria-label="Loading your courses">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Hero Focus Card (8 cols) */}
-        <div className="lg:col-span-8">
-          <SkeletonHeroCard height={290} />
-        </div>
-        {/* Right Summaries (4 cols) */}
-        <div className="lg:col-span-4 flex flex-col gap-4">
-          <SkeletonCardWrapper className="flex-1 flex flex-col justify-between">
-            <div className="flex justify-between items-center">
-              <Skeleton width={90} height={18} borderRadius={4} />
-              <Skeleton width={20} height={20} borderRadius={4} />
+    <section className="student-page student-page--courses my-courses-skeleton" aria-busy="true" aria-label="Loading your courses">
+      <div className="my-courses-workspace">
+        <div className="my-courses-content-grid my-courses-content-grid--with-library">
+          <section className="my-courses-main-column">
+            <div className="my-courses-overview">
+              <div className="course-focus-card course-focus-card--carousel my-courses-skeleton__focus" aria-hidden="true">
+                <div className="course-focus-card__content course-focus-card__content--module">
+                  <Skeleton width={105} height={22} borderRadius={999} variant="contrast" />
+                  <Skeleton width="82%" height={34} borderRadius={6} variant="contrast" />
+                  <Skeleton width="60%" height={16} borderRadius={4} variant="contrast" />
+                  <Skeleton width="48%" height={14} borderRadius={4} variant="contrast" />
+                </div>
+                <div className="course-focus-card__footer">
+                  <div><Skeleton width={100} height={11} borderRadius={4} variant="contrast" /><Skeleton width={190} height={14} borderRadius={4} variant="contrast" /></div>
+                  <div className="course-focus-card__carousel-indicators"><Skeleton width={70} height={12} borderRadius={4} variant="contrast" /></div>
+                </div>
+              </div>
             </div>
-            <div className="flex gap-2 justify-center my-3">
-              {Array.from({ length: 7 }).map((_, i) => (
-                <Skeleton key={i} width={28} height={40} borderRadius={8} />
-              ))}
-            </div>
-            <Skeleton width="100%" height={14} borderRadius={4} />
-          </SkeletonCardWrapper>
+          </section>
 
-          <SkeletonCardWrapper className="flex-1 flex flex-col justify-between">
-            <div className="flex justify-between items-center">
-              <Skeleton width={90} height={18} borderRadius={4} />
-              <Skeleton width={60} height={22} borderRadius={6} />
+          <aside className="my-courses-side-column" aria-hidden="true">
+            <header className="my-courses-heading">
+              <div className="my-courses-heading__controls">
+                <div className="course-status-tabs">
+                  {Array.from({ length: 3 }, (_, index) => <span className={`course-status-tabs__tab${index === 0 ? " is-active" : ""}`} key={index}><Skeleton width={index === 0 ? 82 : 70} height={13} borderRadius={4} /></span>)}
+                </div>
+                <div className="course-sort"><Skeleton width={90} height={13} borderRadius={4} /></div>
+              </div>
+            </header>
+            <div className="my-courses-overview__summaries">
+              <article className="course-summary course-summary--week my-courses-skeleton__summary">
+                <header><Skeleton width={100} height={19} borderRadius={5} /><Skeleton width={20} height={20} borderRadius={5} /></header>
+                <div className="week-days"><Skeleton width="100%" height={38} borderRadius={9} /><Skeleton width="100%" height={38} borderRadius={9} /><Skeleton width="100%" height={38} borderRadius={9} /></div>
+                <footer><Skeleton width="100%" height={18} borderRadius={6} /></footer>
+              </article>
+              <article className="course-summary course-summary--pace my-courses-skeleton__summary">
+                <header><div><Skeleton width={80} height={18} borderRadius={5} /><Skeleton width={70} height={31} borderRadius={5} /><Skeleton width={110} height={12} borderRadius={4} /></div><Skeleton width={94} height={24} borderRadius={999} /></header>
+                <div className="pace-chart-container"><Skeleton width="100%" height="100%" borderRadius={6} /></div>
+                <p><Skeleton width={150} height={12} borderRadius={4} /></p>
+              </article>
             </div>
-            <Skeleton width="100%" height={60} borderRadius={8} />
-            <Skeleton width="70%" height={12} borderRadius={4} />
-          </SkeletonCardWrapper>
-        </div>
-      </div>
+          </aside>
 
-      {/* Grid of courses */}
-      <div className="pt-2">
-        <div className="flex justify-between items-center mb-4">
-          <Skeleton width={180} height={22} borderRadius={6} />
-          <div className="flex gap-2">
-            <Skeleton width={100} height={32} borderRadius={8} />
-            <Skeleton width={120} height={32} borderRadius={8} />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
+          <section className="my-courses-library-row" aria-hidden="true">
+            <div className="course-library">
+              <header className="course-library__header">
+                <div className="flex items-center gap-3"><Skeleton width={160} height={22} borderRadius={6} /><Skeleton width={64} height={20} borderRadius={999} /></div>
+                <div className="course-library__toolbar"><Skeleton width={136} height={42} borderRadius={11} /><Skeleton width={220} height={42} borderRadius={11} /></div>
+              </header>
+              <div className="course-library__carousel">
+                <div className="course-library__viewport">
+                  <div className="course-library__track">
+                    {Array.from({ length: 4 }, (_, index) => (
+                      <div className="course-library__card" key={index}>
+                        <div className="course-library__art"><Skeleton width="100%" height="100%" borderRadius={0} /></div>
+                        <div className="course-library__card-body"><Skeleton width="78%" height={17} borderRadius={4} /><Skeleton width="92%" height={12} borderRadius={4} /><Skeleton width="60%" height={12} borderRadius={4} /><footer><Skeleton width={120} height={13} borderRadius={4} /><Skeleton width={38} height={38} circle /></footer></div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </section>
@@ -166,86 +188,46 @@ export const MyCoursesSkeleton: React.FC = () => {
 export const CourseOverviewSkeleton: React.FC = () => {
   return (
     <section className="course-overview-page" aria-busy="true" aria-label="Loading course overview">
-      <header className="course-overview-heading">
-        <div className="flex items-center gap-2 mb-2">
-          <Skeleton width={80} height={14} borderRadius={4} />
-          <Skeleton width={12} height={12} borderRadius={2} />
-          <Skeleton width={140} height={14} borderRadius={4} />
-        </div>
-        <div className="course-overview-heading__row">
-          <div className="space-y-2">
-            <Skeleton width={260} height={32} borderRadius={6} />
-            <div className="flex items-center gap-3">
-              <Skeleton width={110} height={14} borderRadius={4} />
-              <Skeleton width={80} height={14} borderRadius={4} />
-              <Skeleton width={90} height={14} borderRadius={4} />
-            </div>
-          </div>
-          <Skeleton width={44} height={44} borderRadius={11} />
-        </div>
-      </header>
-
       <div className="course-overview-layout">
         <div className="course-overview-primary">
-          {/* Hero Card */}
-          <div className="relative overflow-hidden rounded-2xl border border-[#dfe9e4] bg-[#e7ede9] p-6 flex flex-col justify-between" style={{ minHeight: "340px" }}>
-            <div className="space-y-3 max-w-xl">
-              <Skeleton width={140} height={24} borderRadius={999} variant="contrast" />
-              <Skeleton width="85%" height={32} borderRadius={6} variant="contrast" />
-              <Skeleton width="60%" height={16} borderRadius={4} variant="contrast" />
-            </div>
-            <div className="pt-6 border-t border-[#d8e2dc] flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <SkeletonAvatar size={44} className="bg-[#d8e2dc]" />
-                <div className="space-y-1.5">
-                  <Skeleton width={130} height={14} borderRadius={4} variant="contrast" />
-                  <Skeleton width={85} height={12} borderRadius={4} variant="contrast" />
-                </div>
+          <article className="course-overview-hero" aria-hidden="true">
+            <div className="course-overview-hero__content">
+              <div className="course-overview-hero__intro">
+                <Skeleton width={120} height={22} borderRadius={999} variant="contrast" />
+                <Skeleton width="78%" height={34} borderRadius={6} variant="contrast" />
+                <Skeleton width="65%" height={15} borderRadius={4} variant="contrast" />
               </div>
-              <Skeleton width={140} height={40} borderRadius={12} variant="contrast" />
+              <div className="course-overview-hero__footer"><SkeletonAvatar size={42} className="bg-[#d8e2dc]" /><Skeleton width={135} height={14} borderRadius={4} variant="contrast" /></div>
             </div>
+            <div className="course-overview-hero__actions"><Skeleton width={42} height={42} borderRadius={11} variant="contrast" /><Skeleton width={150} height={42} borderRadius={11} variant="contrast" /></div>
+            <dl className="course-overview-hero__meta" aria-hidden="true"><div><Skeleton width={76} height={28} borderRadius={4} variant="contrast" /></div><div><Skeleton width={76} height={28} borderRadius={4} variant="contrast" /></div><div><Skeleton width={76} height={28} borderRadius={4} variant="contrast" /></div></dl>
+          </article>
+
+          <div className="course-overview-tabs course-overview-tabs--skeleton" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => <span key={index}><Skeleton width={index === 0 ? 70 : 58} height={13} borderRadius={4} /></span>)}
           </div>
 
-          {/* Section Tabs */}
-          <div className="flex gap-2 pt-2">
-            <Skeleton width={110} height={40} borderRadius={10} />
-            <Skeleton width={95} height={40} borderRadius={10} />
-            <Skeleton width={110} height={40} borderRadius={10} />
-            <Skeleton width={115} height={40} borderRadius={10} />
-          </div>
-
-          {/* Tab content cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-            <SkeletonCardWrapper className="space-y-3">
-              <Skeleton width="45%" height={18} borderRadius={4} />
-              <SkeletonText lines={3} />
-            </SkeletonCardWrapper>
-            <SkeletonCardWrapper className="space-y-3">
-              <Skeleton width="40%" height={18} borderRadius={4} />
-              <SkeletonText lines={3} />
-            </SkeletonCardWrapper>
+          <div className="course-overview-panel course-overview-panel--overview">
+            <div className="course-overview-info-row">
+              <SkeletonCardWrapper className="course-overview-card space-y-3"><Skeleton width="45%" height={18} borderRadius={4} /><SkeletonText lines={3} /></SkeletonCardWrapper>
+              <SkeletonCardWrapper className="course-overview-card space-y-3"><Skeleton width="40%" height={18} borderRadius={4} /><SkeletonText lines={3} /></SkeletonCardWrapper>
+            </div>
+            <SkeletonCardWrapper className="course-overview-card course-overview-materials"><div className="flex justify-between"><Skeleton width={130} height={17} borderRadius={4} /><Skeleton width={88} height={13} borderRadius={4} /></div><div className="flex gap-3"><Skeleton width={180} height={66} borderRadius={10} /><Skeleton width={180} height={66} borderRadius={10} /></div></SkeletonCardWrapper>
           </div>
         </div>
 
-        {/* Right sidebar - Module Syllabus */}
-        <aside className="course-overview-rail space-y-3" style={{ minWidth: "300px" }}>
-          <SkeletonCardWrapper className="space-y-4">
-            <div className="flex justify-between items-center pb-2 border-b border-[#dfe9e4]">
-              <Skeleton width={130} height={18} borderRadius={4} />
-              <Skeleton width={60} height={14} borderRadius={4} />
+        <aside className="course-overview-rail" aria-hidden="true">
+          <article className="course-overview-card course-overview-curriculum">
+            <header><Skeleton width={130} height={17} borderRadius={4} /><Skeleton width={55} height={12} borderRadius={4} /></header>
+            <div className="course-overview-curriculum__modules">
+              {Array.from({ length: 3 }, (_, index) => <section className={`course-overview-module${index === 0 ? " is-expanded" : ""}`} key={index}><div className="course-overview-module__trigger"><Skeleton width="70%" height={13} borderRadius={4} /><Skeleton width={48} height={11} borderRadius={4} /></div>{index === 0 ? <div className="course-overview-module__lessons"><Skeleton width="100%" height={34} borderRadius={8} /><Skeleton width="100%" height={34} borderRadius={8} /><Skeleton width="100%" height={34} borderRadius={8} /></div> : null}</section>)}
             </div>
-            <div className="space-y-3">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="p-3 rounded-xl border border-[#e2e8f0] bg-gray-50/70 space-y-2">
-                  <div className="flex justify-between items-center">
-                    <Skeleton width="70%" height={15} borderRadius={4} />
-                    <Skeleton width={16} height={16} borderRadius={4} />
-                  </div>
-                  <Skeleton width="40%" height={11} borderRadius={4} />
-                </div>
-              ))}
-            </div>
-          </SkeletonCardWrapper>
+          </article>
+          <article className="course-overview-card course-overview-progress">
+            <header><Skeleton width={112} height={16} borderRadius={4} /><Skeleton width={42} height={12} borderRadius={4} /></header>
+            <Skeleton width="100%" height={5} borderRadius={999} />
+            <dl className="course-overview-progress__metrics">{Array.from({ length: 4 }, (_, index) => <div key={index}><Skeleton width={42} height={12} borderRadius={4} /><Skeleton width={18} height={15} borderRadius={4} /></div>)}</dl>
+          </article>
         </aside>
       </div>
     </section>
@@ -281,56 +263,42 @@ export const LessonPlayerSkeleton: React.FC = () => {
 
       <div className="course-overview-layout">
         <div className="course-overview-primary">
-          {/* Big Video Player Canvas */}
-          <div className="relative w-full rounded-2xl bg-[#0f172a] border border-[#1e293b] flex items-center justify-center overflow-hidden" style={{ minHeight: "360px" }}>
-            <Skeleton width={64} height={64} circle className="bg-slate-700/60" />
-            <div className="absolute bottom-0 inset-x-0 p-4 bg-linear-to-t from-black/80 to-transparent flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Skeleton width={28} height={28} circle className="bg-slate-700/60" />
-                <Skeleton width={80} height={12} borderRadius={4} className="bg-slate-700/60" />
-              </div>
-              <Skeleton width="50%" height={6} borderRadius={999} className="bg-slate-700/60 mx-4" />
-              <div className="flex gap-2">
-                <Skeleton width={24} height={24} borderRadius={4} className="bg-slate-700/60" />
-                <Skeleton width={24} height={24} borderRadius={4} className="bg-slate-700/60" />
+          <div className="lesson-player-slot h-full min-h-0" aria-hidden="true">
+            <div className="lesson-player lesson-player--skeleton">
+              <Skeleton width={64} height={64} circle className="bg-slate-700/60" />
+              <div className="lesson-player-skeleton__controls">
+                <Skeleton width="100%" height={5} borderRadius={999} className="bg-slate-700/60" />
+                <div><Skeleton width={110} height={15} borderRadius={4} className="bg-slate-700/60" /><Skeleton width={72} height={15} borderRadius={4} className="bg-slate-700/60" /><Skeleton width={50} height={15} borderRadius={4} className="bg-slate-700/60" /></div>
               </div>
             </div>
           </div>
 
-          {/* Lesson Tabs */}
-          <div className="flex gap-2 pt-2">
-            <Skeleton width={110} height={40} borderRadius={10} />
-            <Skeleton width={95} height={40} borderRadius={10} />
-            <Skeleton width={110} height={40} borderRadius={10} />
-            <Skeleton width={115} height={40} borderRadius={10} />
+          <div className="course-overview-tabs course-overview-tabs--skeleton" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => <span key={index}><Skeleton width={index === 0 ? 70 : 58} height={13} borderRadius={4} /></span>)}
           </div>
 
-          {/* Bottom Card */}
-          <SkeletonCardWrapper className="space-y-3">
-            <Skeleton width={140} height={18} borderRadius={4} />
-            <SkeletonText lines={3} />
-          </SkeletonCardWrapper>
+          <div className="course-overview-panel course-overview-panel--overview">
+            <div className="course-overview-info-row">
+              <SkeletonCardWrapper className="course-overview-card space-y-3"><Skeleton width="42%" height={17} borderRadius={4} /><Skeleton width="72%" height={12} borderRadius={4} /><Skeleton width="54%" height={12} borderRadius={4} /></SkeletonCardWrapper>
+              <SkeletonCardWrapper className="course-overview-card space-y-3"><Skeleton width="45%" height={17} borderRadius={4} /><Skeleton width="95%" height={38} borderRadius={8} /><Skeleton width="86%" height={34} borderRadius={8} /></SkeletonCardWrapper>
+            </div>
+            <SkeletonCardWrapper className="course-overview-card course-overview-materials"><div className="flex justify-between"><Skeleton width={120} height={16} borderRadius={4} /><Skeleton width={90} height={12} borderRadius={4} /></div><div className="flex gap-3"><Skeleton width={190} height={62} borderRadius={10} /><Skeleton width={190} height={62} borderRadius={10} /></div></SkeletonCardWrapper>
+          </div>
         </div>
 
-        {/* Right sidebar - Playlist */}
-        <aside className="course-overview-rail space-y-3" style={{ minWidth: "300px" }}>
-          <SkeletonCardWrapper className="space-y-3">
-            <div className="flex justify-between items-center pb-2 border-b border-[#dfe9e4]">
-              <Skeleton width={120} height={18} borderRadius={4} />
-              <Skeleton width={50} height={14} borderRadius={4} />
+        <aside className="course-overview-rail" aria-hidden="true">
+          <article className="course-overview-card course-overview-curriculum">
+            <header><Skeleton width={130} height={17} borderRadius={4} /><Skeleton width={74} height={12} borderRadius={4} /></header>
+            <div className="course-overview-curriculum__modules">
+              {Array.from({ length: 3 }, (_, index) => <section className={`course-overview-module${index === 0 ? " is-expanded" : ""}`} key={index}><div className="course-overview-module__trigger"><Skeleton width="70%" height={13} borderRadius={4} /><Skeleton width={48} height={11} borderRadius={4} /></div>{index === 0 ? <div className="course-overview-module__lessons">{Array.from({ length: 4 }, (_, lesson) => <Skeleton width="100%" height={34} borderRadius={8} key={lesson} />)}</div> : null}</section>)}
             </div>
-            <div className="space-y-2">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="flex items-center gap-3 p-2.5 rounded-xl border border-[#e2e8f0] bg-gray-50/60">
-                  <Skeleton width={28} height={28} circle />
-                  <div className="space-y-1.5 flex-1">
-                    <Skeleton width="80%" height={13} borderRadius={4} />
-                    <Skeleton width="40%" height={10} borderRadius={4} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </SkeletonCardWrapper>
+          </article>
+          <article className="course-overview-card course-overview-progress">
+            <header><Skeleton width={112} height={16} borderRadius={4} /><Skeleton width={42} height={12} borderRadius={4} /></header>
+            <Skeleton width="100%" height={5} borderRadius={999} />
+            <dl className="course-overview-progress__metrics">{Array.from({ length: 3 }, (_, index) => <div key={index}><Skeleton width={42} height={12} borderRadius={4} /><Skeleton width={18} height={15} borderRadius={4} /></div>)}</dl>
+          </article>
+          <article className="course-overview-card lesson-player-upnext"><Skeleton width={72} height={17} borderRadius={4} /><Skeleton width="100%" height={44} borderRadius={8} /></article>
         </aside>
       </div>
     </section>

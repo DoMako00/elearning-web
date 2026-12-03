@@ -414,6 +414,25 @@
   height: 16px;
 }
 
+.course-overview-tabs--skeleton > span {
+  position: relative;
+  display: inline-flex;
+  min-width: 92px;
+  align-items: center;
+  justify-content: center;
+}
+
+.course-overview-tabs--skeleton > span:first-child::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-brand);
+  content: "";
+}
+
 .course-overview-panel[hidden] {
   display: none;
 }
