@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { InstructorCourseContentPage } from "./InstructorCourseContentPage";
 
 const api = vi.hoisted(() => ({
-  listStructure: vi.fn(), createStructureRecord: vi.fn(), listContentReviewRequests: vi.fn(),
+  listStructure: vi.fn(), createStructureRecord: vi.fn(), updateStructureRecord: vi.fn(), listContentReviewRequests: vi.fn(),
   listLessonResources: vi.fn(), listLessonMedia: vi.fn(), createLessonResource: vi.fn(),
   createMediaAsset: vi.fn(), uploadAndVerifyMedia: vi.fn(), submitContentReview: vi.fn(),
   readVideoDuration: vi.fn(),
@@ -14,7 +14,7 @@ vi.mock("../layout/AdminV2Layout", () => ({ useAdminV2: () => ({ workspace: {
   workspace: "instructor", brands: [{ id: "brand", code: "nexus", name: "Nexus" }],
   courses: [{ id: "course", brandId: "brand", code: "C", title: "Course", status: "published", academicInstitutionId: null, academicModuleId: null }],
 } }) }));
-vi.mock("../api/adminAcademicApi", () => ({ listStructure: api.listStructure, createStructureRecord: api.createStructureRecord }));
+vi.mock("../api/adminAcademicApi", () => ({ listStructure: api.listStructure, createStructureRecord: api.createStructureRecord, updateStructureRecord: api.updateStructureRecord }));
 vi.mock("../api/adminContentApi", () => ({
   listContentReviewRequests: api.listContentReviewRequests, listLessonResources: api.listLessonResources,
   listLessonMedia: api.listLessonMedia, createLessonResource: api.createLessonResource,
@@ -30,10 +30,19 @@ function renderBuilder() {
   return render(<QueryClientProvider client={client}><MemoryRouter initialEntries={["/course/course"]}><Routes><Route path="/course/:courseId" element={<InstructorCourseContentPage />} /></Routes></MemoryRouter></QueryClientProvider>);
 }
 
+let lessonRows: Array<{ id: string; title: string; status: "draft"|"published"; sortOrder: number; version: number; courseChapterId: string }>;
+
 describe("Instructor lesson uploads", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    api.listStructure.mockResolvedValue({ chapters: [{ id: "chapter", title: "Chapter", status: "draft", sortOrder: 1 }], lessons: [{ id: "lesson", title: "Lesson", status: "draft", sortOrder: 1, courseChapterId: "chapter" }] });
+    lessonRows = [{ id: "lesson", title: "Lesson", status: "draft", sortOrder: 1, version: 1, courseChapterId: "chapter" }];
+    api.listStructure.mockImplementation(async () => ({ chapters: [{ id: "chapter", title: "Chapter", status: "draft", sortOrder: 1 }], lessons: lessonRows.map(item => ({ ...item })) }));
+    api.updateStructureRecord.mockImplementation(async (_brandId: string, _courseId: string, _entity: string, id: string, body: { sortOrder?: number }) => {
+      const row = lessonRows.find(item => item.id === id)!;
+      row.sortOrder = body.sortOrder!;
+      row.version += 1;
+      return { ...row };
+    });
     api.listLessonResources.mockResolvedValue([]);
     api.listContentReviewRequests.mockResolvedValue({ items: [] });
     api.listLessonMedia.mockResolvedValue({ assets: [], uploadPolicy: { maxUploadBytes: 1000, multipartThresholdBytes: 500, namespace: "production" } });
@@ -75,6 +84,42 @@ describe("Instructor lesson uploads", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Submit lesson for review" }));
     await waitFor(() => expect(api.submitContentReview).toHaveBeenCalledWith("brand", "course", expect.objectContaining({ targetType: "lesson", targetId: "lesson" })));
     expect(await screen.findByText(/Lesson submitted for administrator review/)).toBeTruthy();
+  });
+
+  it("moves a lesson with the arrow controls and confirms the saved server order", async () => {
+    lessonRows = [
+      { id: "lesson-a", title: "First lesson", status: "draft", sortOrder: 1, version: 1, courseChapterId: "chapter" },
+      { id: "lesson-b", title: "Second lesson", status: "published", sortOrder: 2, version: 1, courseChapterId: "chapter" },
+      { id: "lesson-c", title: "Third lesson", status: "draft", sortOrder: 3, version: 1, courseChapterId: "chapter" },
+    ];
+    renderBuilder();
+    fireEvent.click(await screen.findByRole("button", { name: "Move Second lesson up" }));
+    expect(await screen.findByText("Lesson order saved.")).toBeTruthy();
+    expect([...lessonRows].sort((a, b) => a.sortOrder - b.sortOrder).map(item => item.id)).toEqual(["lesson-b", "lesson-a", "lesson-c"]);
+    expect(api.updateStructureRecord).toHaveBeenCalledTimes(3);
+  });
+
+  it("moves a dragged lesson to the drop position", async () => {
+    lessonRows = [
+      { id: "lesson-a", title: "First lesson", status: "draft", sortOrder: 1, version: 1, courseChapterId: "chapter" },
+      { id: "lesson-b", title: "Second lesson", status: "draft", sortOrder: 2, version: 1, courseChapterId: "chapter" },
+      { id: "lesson-c", title: "Third lesson", status: "draft", sortOrder: 3, version: 1, courseChapterId: "chapter" },
+    ];
+    const { container } = renderBuilder();
+    const handle = await screen.findByRole("button", { name: "Drag to reorder First lesson" });
+    const data = new Map<string, string>();
+    const dataTransfer = { effectAllowed: "", dropEffect: "", setData: (key: string, value: string) => data.set(key, value), getData: (key: string) => data.get(key) ?? "" };
+    fireEvent.dragStart(handle, { dataTransfer });
+    expect(data.get("text/plain")).toBe("lesson-a");
+    expect(container.querySelectorAll(".instructor-course-builder__lesson-row")[0]?.className).toContain("is-dragging");
+    const currentRows = container.querySelectorAll(".instructor-course-builder__lesson-row");
+    fireEvent.dragOver(currentRows[1], { dataTransfer });
+    expect(container.querySelectorAll(".instructor-course-builder__lesson-row")[1]?.className).toContain("is-drop-target");
+    const dropRow=container.querySelectorAll(".instructor-course-builder__lesson-row")[1]!;
+    fireEvent.drop(dropRow, { dataTransfer });
+    await waitFor(() => expect(api.updateStructureRecord).toHaveBeenCalled());
+    expect(await screen.findByText("Lesson order saved.")).toBeTruthy();
+    expect([...lessonRows].sort((a, b) => a.sortOrder - b.sortOrder).map(item => item.id)).toEqual(["lesson-b", "lesson-a", "lesson-c"]);
   });
 
   it("shows an existing review when its version is returned as a string", async () => {

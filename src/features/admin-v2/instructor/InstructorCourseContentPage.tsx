@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type DragEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, ChevronDown, FileCheck2, FileText, Folder, Lock, Plus, Search, Trash2, Upload, UploadCloud, Video } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, FileCheck2, FileText, Folder, GripVertical, Lock, Plus, Search, Trash2, Upload, UploadCloud, Video } from "lucide-react";
 import { Navigate, useParams } from "react-router-dom";
 import { useAdminV2 } from "../layout/AdminV2Layout";
 import { createStructureRecord, listStructure, updateStructureRecord, type BrandCourse, type StructureEntity, type StructureItem } from "../api/adminAcademicApi";
@@ -31,10 +31,13 @@ export function InstructorCourseContentPage() {
   const [file,setFile]=useState<File|null>(null);
   const [uploadProgress,setUploadProgress]=useState<number|null>(null);
   const fileInputRef=useRef<HTMLInputElement>(null);
+  const draggedLessonRef=useRef("");
   const [notice,setNotice]=useState("");
   const [treeSearch,setTreeSearch]=useState("");
   const [creating,setCreating]=useState<"chapter"|"lesson"|null>(null);
   const [collapsed,setCollapsed]=useState<Set<string>>(()=>new Set());
+  const [draggingLessonId,setDraggingLessonId]=useState("");
+  const [dropTargetLessonId,setDropTargetLessonId]=useState("");
   const [errorInfo,setErrorInfo]=useState<FriendlyErrorInfo|null>(null);
   const chapters=structure.data?.chapters.filter(item=>item.status!=="archived")??[];
   const lessons=structure.data?.lessons.filter(item=>item.status!=="archived"&&chapters.some(chapter=>chapter.id===item.courseChapterId))??[];
@@ -65,6 +68,10 @@ export function InstructorCourseContentPage() {
   };
   const createChapter=useMutation({mutationFn:()=>{if(!course||!chapterTitle.trim())throw new Error("Enter a chapter title.");return createStructureRecord(course.brandId,course.id,"chapters",{title:chapterTitle.trim(),sortOrder:Math.max(0,...chapters.map(item=>item.sortOrder))+1,status:"draft",reason:"Instructor created a course chapter draft"});},onSuccess:async()=>{setChapterTitle("");setNotice("Chapter draft created.");setErrorInfo(null);await refresh();},onError:e=>setErrorInfo(friendlyError(e))});
   const createLesson=useMutation({mutationFn:()=>{if(!course||!selectedChapter||!lessonTitle.trim())throw new Error("Select a chapter and enter a lesson title.");return createStructureRecord(course.brandId,course.id,"lessons",{title:lessonTitle.trim(),description:lessonDescription.trim()||null,courseChapterId:selectedChapter.id,sortOrder:Math.max(0,...lessons.filter(item=>item.courseChapterId===selectedChapter.id).map(item=>item.sortOrder))+1,status:"draft",reason:"Instructor created a course lesson draft"});},onSuccess:async()=>{setLessonTitle("");setLessonDescription("");setNotice("Lesson draft created.");setErrorInfo(null);await refresh();},onError:e=>setErrorInfo(friendlyError(e))});
+  const reorderLessons=useMutation({mutationFn:async({chapterId,expectedIds,desiredIds}:{chapterId:string;expectedIds:string[];desiredIds:string[]})=>{
+    if(!course)throw new Error("Course is unavailable. Reload and try again.");
+    await saveLessonOrder(course.brandId,course.id,chapterId,expectedIds,desiredIds);
+  },onSuccess:async()=>{setErrorInfo(null);setNotice("Lesson order saved.");await refresh();},onError:async error=>{setNotice("");setErrorInfo(friendlyError(error));await refresh();}});
   const submitLesson=useMutation({mutationFn:async()=>{if(!course||!selectedLesson)throw new Error("Select a lesson first.");await submitContentReview(course.brandId,course.id,{targetType:"lesson",targetId:selectedLesson.id,reason:"Instructor submitted lesson for Super Admin review."});},onSuccess:async()=>{setErrorInfo(null);setNotice("Lesson submitted for administrator review. Approval publishes the lesson; course and chapter availability are managed separately.");await refresh();},onError:e=>setErrorInfo(friendlyError(e))});
   const uploadResource=useMutation({mutationFn:async()=>{
     setUploadProgress(null);
@@ -87,6 +94,41 @@ export function InstructorCourseContentPage() {
   if(!course)return <Navigate to="/admin/instructor/courses" replace />;
   const q=treeSearch.trim().toLowerCase();
   const matchesLesson=(item:{title:string})=>!q||item.title.toLowerCase().includes(q);
+  const lessonRowsForChapter=(chapterId:string)=>lessons.filter(item=>item.courseChapterId===chapterId).sort(compareLessonOrder);
+  const structureWritePending=reorderLessons.isPending||archiveStructure.isPending||createLesson.isPending||createChapter.isPending;
+  const moveLessonBy=(chapterId:string,lessonId:string,step:-1|1)=>{
+    const siblingIds=lessonRowsForChapter(chapterId).map(item=>item.id);
+    const from=siblingIds.indexOf(lessonId),to=from+step;
+    if(from<0||to<0||to>=siblingIds.length)return;
+    const desiredIds=[...siblingIds];
+    [desiredIds[from],desiredIds[to]]=[desiredIds[to],desiredIds[from]];
+    setNotice("");setErrorInfo(null);reorderLessons.mutate({chapterId,expectedIds:siblingIds,desiredIds});
+  };
+  const handleLessonDragStart=(event:DragEvent<HTMLButtonElement>,lessonId:string)=>{
+    if(q||structureWritePending){event.preventDefault();return;}
+    event.dataTransfer.effectAllowed="move";
+    event.dataTransfer.setData("text/plain",lessonId);
+    draggedLessonRef.current=lessonId;
+    setDraggingLessonId(lessonId);
+  };
+  const handleLessonDragOver=(event:DragEvent<HTMLDivElement>,chapterId:string,lessonId:string)=>{
+    const draggedLessonId=draggedLessonRef.current||draggingLessonId;
+    if(!draggedLessonId||draggedLessonId===lessonId||q||structureWritePending)return;
+    const dragged=lessons.find(item=>item.id===draggedLessonId);
+    if(dragged?.courseChapterId!==chapterId)return;
+    event.preventDefault();event.dataTransfer.dropEffect="move";setDropTargetLessonId(lessonId);
+  };
+  const handleLessonDrop=(event:DragEvent<HTMLDivElement>,chapterId:string,targetLessonId:string)=>{
+    event.preventDefault();
+    const sourceLessonId=event.dataTransfer.getData("text/plain")||draggedLessonRef.current||draggingLessonId;
+    const siblingIds=lessonRowsForChapter(chapterId).map(item=>item.id);
+    const from=siblingIds.indexOf(sourceLessonId),target=siblingIds.indexOf(targetLessonId);
+    if(!q&&!structureWritePending&&from>=0&&target>=0&&from!==target){
+      const to=target;
+      if(from!==to){const desiredIds=[...siblingIds];const [moved]=desiredIds.splice(from,1);desiredIds.splice(to,0,moved!);setNotice("");setErrorInfo(null);reorderLessons.mutate({chapterId,expectedIds:siblingIds,desiredIds});}
+    }
+    draggedLessonRef.current="";setDraggingLessonId("");setDropTargetLessonId("");
+  };
   const visibleChapters=chapters.filter(chapter=>!q||chapter.title.toLowerCase().includes(q)||lessons.some(item=>item.courseChapterId===chapter.id&&matchesLesson(item)));
   const approvedCount=lessonResources.filter(item=>reviewByTarget.get(item.id)?.status==="approved").length;
   const waitingCount=lessonResources.filter(item=>reviewByTarget.get(item.id)?.status==="submitted").length;
@@ -108,9 +150,9 @@ export function InstructorCourseContentPage() {
         {notice && <p role="status" className="instructor-course-builder__notice">{notice}</p>}
         <FriendlyErrorNotice error={errorInfo} />
         <div data-instructor-guide-target="lesson-list" className="instructor-course-builder__tree">
-          {structure.isLoading ? <div className="instructor-course-builder__tree-skeleton" role="status" aria-label="Loading course structure">{[0, 1].map(index => <div className="instructor-course-builder__chapter-skeleton" key={index}><BuilderSkeleton width="58%" height="16px" />{index === 0 && <BuilderSkeleton width="82%" height="34px" />}</div>)}</div> : structure.isError ? <FriendlyErrorNotice error={friendlyError(structure.error)} onRetry={() => void structure.refetch()} /> : !chapters.length ? <div className="instructor-course-builder__empty"><BookOpen size={20} /><strong>No chapters yet</strong><span>Add a chapter to start building this course.</span></div> : !visibleChapters.length ? <div className="instructor-course-builder__empty"><Search size={20} /><strong>No matches</strong><span>Try another chapter or lesson name.</span></div> : visibleChapters.map(chapter => { const isOpen=Boolean(q)||!collapsed.has(chapter.id); return <section key={chapter.id} className="instructor-course-builder__chapter">
+          {structure.isLoading ? <div className="instructor-course-builder__tree-skeleton" role="status" aria-label="Loading course structure">{[0, 1].map(index => <div className="instructor-course-builder__chapter-skeleton" key={index}><BuilderSkeleton width="58%" height="16px" />{index === 0 && <BuilderSkeleton width="82%" height="34px" />}</div>)}</div> : structure.isError ? <FriendlyErrorNotice error={friendlyError(structure.error)} onRetry={() => void structure.refetch()} /> : !chapters.length ? <div className="instructor-course-builder__empty"><BookOpen size={20} /><strong>No chapters yet</strong><span>Add a chapter to start building this course.</span></div> : !visibleChapters.length ? <div className="instructor-course-builder__empty"><Search size={20} /><strong>No matches</strong><span>Try another chapter or lesson name.</span></div> : visibleChapters.map(chapter => { const isOpen=Boolean(q)||!collapsed.has(chapter.id); const chapterLessons=lessonRowsForChapter(chapter.id); return <section key={chapter.id} className="instructor-course-builder__chapter">
             <header><button type="button" className="instructor-course-builder__chapter-toggle" onClick={()=>toggleChapter(chapter.id)} aria-expanded={isOpen} aria-label={`${isOpen?"Collapse":"Expand"} ${chapter.title}`}><ChevronDown size={15} className={isOpen?"":"is-closed"} /></button><Folder size={16} /><strong>{chapter.title}</strong>{chapter.status!=="published"&&<small>{chapter.status}</small>}{chapter.status==="draft"&&<button type="button" className="instructor-course-builder__archive" aria-label={`Archive chapter ${chapter.title}`} title="Archive chapter" disabled={archiveStructure.isPending} onClick={()=>requestArchive("chapters",chapter)}><Trash2 size={15} /></button>}</header>
-            {isOpen&&lessons.filter(item => item.courseChapterId === chapter.id&&matchesLesson(item)).map(lesson => <div key={lesson.id} className="instructor-course-builder__lesson-row"><button type="button" className={`instructor-course-builder__lesson${selectedLesson?.id === lesson.id ? " is-selected" : ""}`} onClick={() => setSelectedLessonId(lesson.id)} aria-current={selectedLesson?.id === lesson.id}><FileText size={15} /><span>{lesson.title}</span><small>{lesson.status}</small></button>{lesson.status==="draft"&&<button type="button" className="instructor-course-builder__archive" aria-label={`Archive lesson ${lesson.title}`} title="Archive lesson" disabled={archiveStructure.isPending} onClick={()=>requestArchive("lessons",lesson)}><Trash2 size={15} /></button>}</div>)}
+            {isOpen&&chapterLessons.filter(matchesLesson).map(lesson => {const lessonIndex=chapterLessons.findIndex(item=>item.id===lesson.id);return <div key={lesson.id} className={`instructor-course-builder__lesson-row${draggingLessonId===lesson.id?" is-dragging":""}${dropTargetLessonId===lesson.id?" is-drop-target":""}`} onDragOver={event=>handleLessonDragOver(event,chapter.id,lesson.id)} onDrop={event=>handleLessonDrop(event,chapter.id,lesson.id)}><button type="button" className="instructor-course-builder__lesson-drag" draggable={!q&&!structureWritePending} disabled={Boolean(q)||structureWritePending} aria-label={`Drag to reorder ${lesson.title}`} title={q?"Clear search to reorder lessons":"Drag to reorder lesson"} onDragStart={event=>handleLessonDragStart(event,lesson.id)} onDragEnd={()=>{draggedLessonRef.current="";setDraggingLessonId("");setDropTargetLessonId("");}}><GripVertical size={16} aria-hidden="true" /></button><button type="button" className={`instructor-course-builder__lesson${selectedLesson?.id === lesson.id ? " is-selected" : ""}`} onClick={() => setSelectedLessonId(lesson.id)} aria-current={selectedLesson?.id === lesson.id}><FileText size={15} /><span>{lesson.title}</span><small>{lesson.status}</small></button><span className="instructor-course-builder__lesson-order"><button type="button" aria-label={`Move ${lesson.title} up`} title={q?"Clear search to reorder lessons":"Move lesson up"} disabled={Boolean(q)||structureWritePending||lessonIndex===0} onClick={()=>moveLessonBy(chapter.id,lesson.id,-1)}><ChevronUp size={15} aria-hidden="true" /></button><button type="button" aria-label={`Move ${lesson.title} down`} title={q?"Clear search to reorder lessons":"Move lesson down"} disabled={Boolean(q)||structureWritePending||lessonIndex===chapterLessons.length-1} onClick={()=>moveLessonBy(chapter.id,lesson.id,1)}><ChevronDown size={15} aria-hidden="true" /></button></span>{lesson.status==="draft"&&<button type="button" className="instructor-course-builder__archive" aria-label={`Archive lesson ${lesson.title}`} title="Archive lesson" disabled={archiveStructure.isPending||reorderLessons.isPending} onClick={()=>requestArchive("lessons",lesson)}><Trash2 size={15} /></button>}</div>;})}
           </section>; })}
         </div>
         {!structure.isLoading&&<footer>{chapters.length} {chapters.length===1?"chapter":"chapters"} · {lessons.length} {lessons.length===1?"lesson":"lessons"}</footer>}
@@ -164,4 +206,46 @@ function statusText(status:string){return status?status.charAt(0).toUpperCase()+
 
 function BuilderSkeleton({ width = "100%", height = "10px" }: { width?: string; height?: string }) {
   return <span className="instructor-course-builder__skeleton" style={{ width, height }} aria-hidden="true" />;
+}
+
+function compareLessonOrder(first:StructureItem,second:StructureItem){
+  return first.sortOrder-second.sortOrder||(first.id<second.id?-1:first.id>second.id?1:0);
+}
+
+async function saveLessonOrder(brandId:string,courseId:string,chapterId:string,expectedIds:string[],desiredIds:string[]){
+  const latest=await listStructure(brandId,courseId);
+  const rows=latest.lessons.filter(item=>item.courseChapterId===chapterId&&item.status!=="archived").sort(compareLessonOrder);
+  const currentIds=rows.map(item=>item.id);
+  if(currentIds.length!==expectedIds.length||currentIds.some((id,index)=>id!==expectedIds[index])){
+    throw new Error("This lesson list changed. Reload the course and try again.");
+  }
+  if(desiredIds.length!==currentIds.length||new Set(desiredIds).size!==currentIds.length||desiredIds.some(id=>!currentIds.includes(id))){
+    throw new Error("The requested lesson order is invalid. Reload the course and try again.");
+  }
+  const temporaryOrder=Math.max(0,...latest.lessons.map(item=>item.sortOrder))+1;
+  if(temporaryOrder>2147483647)throw new Error("The lesson order cannot be updated because the course has reached its order limit.");
+  const saveAtOrder=async(row:StructureItem,sortOrder:number)=>{
+    const updated=await updateStructureRecord(brandId,courseId,"lessons",row.id,{sortOrder,expectedVersion:row.version,reason:"Instructor reordered course lessons"});
+    row.sortOrder=updated.sortOrder;row.version=updated.version;
+  };
+  for(let targetIndex=0;targetIndex<desiredIds.length;targetIndex++){
+    const fromIndex=rows.findIndex(item=>item.id===desiredIds[targetIndex]);
+    if(fromIndex<0)throw new Error("A lesson disappeared while the course was being reordered.");
+    if(fromIndex===targetIndex)continue;
+    const moved=rows[fromIndex]!;
+    const orderSlots=rows.map(item=>item.sortOrder);
+    await saveAtOrder(moved,temporaryOrder);
+    if(fromIndex<targetIndex){
+      for(let index=fromIndex+1;index<=targetIndex;index++)await saveAtOrder(rows[index]!,orderSlots[index-1]!);
+    }else{
+      for(let index=fromIndex-1;index>=targetIndex;index--)await saveAtOrder(rows[index]!,orderSlots[index+1]!);
+    }
+    await saveAtOrder(moved,orderSlots[targetIndex]!);
+    rows.splice(fromIndex,1);rows.splice(targetIndex,0,moved);
+  }
+  const confirmed=await listStructure(brandId,courseId);
+  const confirmedIds=confirmed.lessons.filter(item=>item.courseChapterId===chapterId&&item.status!=="archived").sort(compareLessonOrder).map(item=>item.id);
+  if(confirmedIds.some((id,index)=>id!==desiredIds[index])||confirmedIds.length!==desiredIds.length){
+    throw new Error("The server did not confirm the requested lesson order. Reload the course and review it before trying again.");
+  }
 }
