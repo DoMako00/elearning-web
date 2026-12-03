@@ -1,6 +1,7 @@
 import { SearchBar } from "../../../components/ui/SearchBar";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useState, useSyncExternalStore, useMemo } from "react";
+import { useState, useMemo } from "react";
+import { useStudentSidebar } from "../hooks/useStudentSidebar";
 import { StudentConnectionNotice } from "../components/StudentFeedback";
 import { AppShell } from "../../../components/layout/AppShell";
 import { UserHeaderActions } from "../../../components/ui/UserHeaderActions";
@@ -23,40 +24,9 @@ import { RouteLoadingFallback } from "../../../components/layout/RouteLoadingFal
 
 const CourseOverviewScreen = lazy(() => import("../../../components/mobile/screens/CourseOverviewScreen").then((m) => ({ default: m.CourseOverviewScreen })));
 
-const compactSidebarQuery = "(max-width: 1535px)";
-const sidebarPreferenceKey = "student.sidebar.preference";
-
-function readSidebarPreference(): boolean | null {
-  try {
-    const preference = window.localStorage.getItem(sidebarPreferenceKey);
-    if (preference === "collapsed") return true;
-    if (preference === "expanded") return false;
-  } catch {
-    // Use the responsive default when browser storage is unavailable.
-  }
-  return null;
-}
-
-function subscribeToSidebarBreakpoint(onChange: () => void) {
-  const media = window.matchMedia(compactSidebarQuery);
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
-}
-
 function StudentLayoutContent() {
-  const compactSidebar = useSyncExternalStore(subscribeToSidebarBreakpoint, () => window.matchMedia(compactSidebarQuery).matches);
   const [lessonHeaderSlot, setLessonHeaderSlot] = useState<HTMLDivElement | null>(null);
-  const [sidebarOverride, setSidebarOverride] = useState(readSidebarPreference);
-  const sidebarCollapsed = sidebarOverride ?? compactSidebar;
-  const toggleSidebar = () => {
-    const nextCollapsed = !sidebarCollapsed;
-    setSidebarOverride(nextCollapsed);
-    try {
-      window.localStorage.setItem(sidebarPreferenceKey, nextCollapsed ? "collapsed" : "expanded");
-    } catch {
-      // Keep the toggle usable even when browser storage is unavailable.
-    }
-  };
+  const { sidebarCollapsed, toggleSidebar } = useStudentSidebar();
   const isMobile = useIsMobile();
   const location = useLocation();
   const navigate = useNavigate();

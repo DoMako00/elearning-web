@@ -1,6 +1,7 @@
 import React from "react";
 import { Skeleton } from "../ui/Skeleton";
 import { SearchBar } from "../ui/SearchBar";
+import { useStudentSidebar } from "../../features/student/hooks/useStudentSidebar";
 import "./Sidebar/Sidebar.css";
 import "../../app/router/student-shell.css";
 import "../../app/router/student-dashboard.css";
@@ -14,6 +15,7 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
   pathname = "/",
   children,
 }) => {
+  const { sidebarCollapsed } = useStudentSidebar();
   const isHome = pathname === "/" || pathname === "";
   const isProfile = pathname.startsWith("/profile");
   const isInstructorProfile = pathname.startsWith("/instructor");
@@ -80,6 +82,7 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
       className="grid h-dvh min-h-0 w-full grid-cols-[var(--sidebar-width)_minmax(0,1fr)] overflow-hidden bg-(--color-bg)"
       data-student-portal
       data-app-shell
+      data-sidebar-collapsed={sidebarCollapsed}
       aria-busy="true"
       aria-label="Loading student application"
     >
@@ -88,6 +91,7 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
         className="student-sidebar flex h-full min-h-0 flex-col bg-(--color-surface) px-(--sidebar-gutter) pb-3.75"
         aria-label="Loading student navigation"
         data-sidebar
+        data-collapsed={sidebarCollapsed}
       >
         {/* Brand Area */}
         <div className="sidebar-brand-wrapper">

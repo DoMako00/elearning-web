@@ -60,6 +60,7 @@
     var(--student-background);
 }
 
+[data-student-portal][data-sidebar-collapsed="true"],
 [data-student-portal] [data-sidebar-collapsed="true"] { --sidebar-width: 84px; --sidebar-gutter: 12px; }
 [data-student-portal] [data-main-workspace] { background: transparent; }
 
@@ -360,10 +361,6 @@
 @media (max-height: 760px) {
   [data-student-portal][data-app-shell],
 [data-student-portal] [data-app-shell] { --sidebar-nav-item-height: 44px; --sidebar-nav-gap: 4px; }
-}
-
-@media (max-width: 1535px) {
-  [data-student-portal][data-app-shell][aria-busy="true"] { --sidebar-width: 84px; }
 }
 
 @media (max-width: 1023px) {
