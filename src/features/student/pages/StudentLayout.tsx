@@ -120,34 +120,19 @@ function StudentLayoutContent() {
       return <PageBreadcrumb trail={[]} title="Community" />;
     }
 
-    if (isCourseOverview) {
-      return selectedSubject ? (
-        <PageBreadcrumb
-          className="page-breadcrumb--my-courses"
-          pulseOnFirstItem
-          trail={[{ label: "My Courses", to: "/my-courses" }, { label: currentCourseTitle }]}
-          title={selectedSubject.title}
-        />
-      ) : (
-        <PageBreadcrumb
-          className="page-breadcrumb--my-courses"
-          pulseOnFirstItem
-          trail={[{ label: "My Courses", to: "/my-courses" }]}
-          title={currentCourseTitle}
-        />
-      );
-    }
+    if (isCourseOverview || isLessonPlayer) {
+      const trail = [{ label: "My Courses", to: "/my-courses" }];
+      // Only standalone courses have a page without a subject selected.
+      if (isLessonPlayer && courseDetail && courseDetail.cataloguePresentation !== "module_based") {
+        trail.push({ label: currentCourseTitle, to: `/my-courses/${currentCourseId}` });
+      }
 
-    if (isLessonPlayer) {
       return (
         <PageBreadcrumb
           className="page-breadcrumb--my-courses"
           pulseOnFirstItem
-          trail={[
-            { label: "My Courses", to: "/my-courses" },
-            { label: currentCourseTitle, to: courseDetail?.cataloguePresentation === "module_based" ? undefined : `/my-courses/${currentCourseId}` },
-          ]}
-          title={selectionTitle}
+          trail={trail}
+          title={isLessonPlayer ? selectionTitle : selectedSubject?.title ?? currentCourseTitle}
         />
       );
     }
