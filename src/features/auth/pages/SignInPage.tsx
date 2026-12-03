@@ -1,11 +1,10 @@
+import { SignInHeader } from "../components/SignInHeader";
 import { useState, type FormEvent } from "react";
 import {
   ArrowRight,
-  BookOpen,
   Check,
   CircleUserRound,
   Mail,
-  ShieldCheck,
 } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "../../../app/providers/AuthProvider";
@@ -15,9 +14,6 @@ import { getAdminOverview } from "../../admin-v2/api/adminOperationsApi";
 import { getAdminWorkspace } from "../../admin-v2/api/adminRolesApi";
 import { assignLocation } from "../../../shared/utils/hardNavigation";
 import { toBrandCode } from "../../../shared/domain/brandInstitution";
-import booksAndLeavesImg from "../../../Assets/logins/books-and-leaves.webp";
-import graduationCapImg from "../../../Assets/logins/graduation-cap-diploma.webp";
-import leafPlantImg from "../../../Assets/logins/leaf-plant.webp";
 import "../styles/SignInModern.css";
 
 type PortalRole = "student" | "instructor" | "admin";
@@ -119,27 +115,15 @@ export function SignInPage({ brandCode = "elite", brandName = "Elite", role = "s
 
   return (
     <main className="signin-page signin-portal signin-portal--credentials">
-      <div className="signin-credentials-art" aria-hidden="true">
-        <img className="signin-credentials-art__books" src={booksAndLeavesImg} alt="" />
-        <img className="signin-credentials-art__cap" src={graduationCapImg} alt="" />
-        <img className="signin-credentials-art__leaves" src={leafPlantImg} alt="" />
-      </div>
-      <header className="signin-portal__topbar">
-        <a className="signin-portal__wordmark" href="/auth/sign-in" aria-label="GreenLearn sign in">
-          <span className="signin-portal__brand-mark"><BookOpen aria-hidden="true" /></span>
-          <span><strong>GreenLearn</strong><small>Learning workspace</small></span>
-        </a>
-        <span className="signin-portal__secure"><ShieldCheck aria-hidden="true" /> Secure sign in</span>
-      </header>
+      <SignInHeader />
       <div className="signin-layout">
-        {/* Left Column: Sign-in Form */}
+        <header className="signin-credentials-heading">
+          <span className="signin-credentials-symbol" aria-hidden="true"><CircleUserRound /></span>
+          <a className="signin-selected-brand" href={`/auth/sign-in/${encodeURIComponent(brandCode)}`}><ArrowRight className="is-back" aria-hidden="true" /> {brandName} <span>·</span> Change role</a>
+          <h1 className="signin-title">{role === "student" && mode === "activate" ? <>{activationLinkTicket ? "Verify your " : "Activate "}<span>{activationLinkTicket ? "email" : "account"}</span></> : <>{role === "student" ? "Student" : role === "admin" ? "Admin" : "Instructor"} <span>sign in</span></>}</h1>
+          <p className="signin-subtitle">{role === "student" ? mode === "activate" ? activationLinkTicket ? `Enter the 8-digit code sent to ${activationEmail}. Your setup code stays valid until this email is verified.` : "Enter the setup details from your Admin and an email address. We’ll verify the email before activating your account." : "Sign in to your student learning workspace." : `Use your verified ${role === "admin" ? "Admin" : "Instructor"} email for ${brandName}.`}</p>
+        </header>
         <div className="signin-form-col">
-          <header className="signin-credentials-heading">
-            <span className="signin-credentials-symbol" aria-hidden="true"><CircleUserRound /></span>
-            <a className="signin-selected-brand" href={`/auth/sign-in/${encodeURIComponent(brandCode)}`}><ArrowRight className="is-back" aria-hidden="true" /> {brandName} <span>·</span> Change role</a>
-            <h1 className="signin-title">{role === "student" && mode === "activate" ? <>{activationLinkTicket ? "Verify your " : "Activate "}<span>{activationLinkTicket ? "email" : "account"}</span></> : <>{role === "student" ? "Student" : role === "admin" ? "Admin" : "Instructor"} <span>sign in</span></>}</h1>
-            <p className="signin-subtitle">{role === "student" ? mode === "activate" ? activationLinkTicket ? `Enter the 8-digit code sent to ${activationEmail}. Your setup code stays valid until this email is verified.` : "Enter the setup details from your Admin and an email address. We’ll verify the email before activating your account." : "Sign in to your student learning workspace." : `Use your verified ${role === "admin" ? "Admin" : "Instructor"} email for ${brandName}.`}</p>
-          </header>
           {role === "student" && <div className="signin-role-tabs" role="tablist" aria-label="Student account access type">
             <button type="button" role="tab" aria-selected={mode === "activate"} onClick={() => {setStudentMode("activate");setChallengeId(null);setActivationLinkTicket(null);setActivationOtp("");setErrors({});}}>Activate account</button>
             <button type="button" role="tab" aria-selected={mode === "signin"} onClick={() => {setStudentMode("signin");setChallengeId(null);setErrors({});}}>Sign in</button>

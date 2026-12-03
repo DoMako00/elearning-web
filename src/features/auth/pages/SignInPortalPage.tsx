@@ -1,27 +1,25 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
-  Check,
   ChevronLeft,
   ChevronRight,
   GraduationCap,
   Info,
   Layers3,
+  Pause,
+  Play,
   Search,
   RefreshCw,
   ShieldCheck,
-  Sprout,
   UserRound,
 } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getFallbackPublicBrands, listPublicBrands, type PublicBrand } from "../api/publicBrandCatalogApi";
 import { SignInPage } from "./SignInPage";
-import booksAndLeavesImg from "../../../Assets/logins/books-and-leaves.webp";
-import graduationCapImg from "../../../Assets/logins/graduation-cap-diploma.webp";
-import leafPlantImg from "../../../Assets/logins/leaf-plant.webp";
-import studentDoctorImg from "../../../Assets/logins/student-doctor.png";
+import { SignInHeader } from "../components/SignInHeader";
+import studySession from "../../../Assets/logins/study-session.jpg";
 import "../styles/sign-in-portal.css";
 
 type PortalRole = "student" | "instructor" | "admin";
@@ -58,75 +56,6 @@ function usePublicBrands() {
   return { brands, loading, source, error, refresh: () => setRetry((value) => value + 1) };
 }
 
-/* 4-point star SVG sparkle */
-function SparkleStar({ className = "" }: { className?: string }) {
-  return (
-    <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
-    </svg>
-  );
-}
-
-/* Background artwork, rolling hill masks, contour wave strokes, dot grid, and floating assets */
-function PortalBackgroundDecorations() {
-  return (
-    <div className="signin-portal__decorations" aria-hidden="true">
-      {/* Top Left Wavy Contour Strokes */}
-      <svg className="signin-portal__contour-svg is-top-left" viewBox="0 0 520 480" fill="none">
-        <path d="M-60 60 C140 40 240 160 260 360" stroke="#22c55e" strokeWidth="1.6" strokeOpacity="0.22" />
-        <path d="M-60 120 C170 95 280 220 310 420" stroke="#22c55e" strokeWidth="1.3" strokeOpacity="0.16" />
-        <path d="M-60 180 C200 155 320 280 350 480" stroke="#22c55e" strokeWidth="1.1" strokeOpacity="0.11" />
-      </svg>
-
-      {/* Top Left 4x5 Dot Matrix */}
-      <div className="signin-portal__dot-matrix">
-        {Array.from({ length: 20 }).map((_, i) => (
-          <span key={i} className="signin-portal__dot" />
-        ))}
-      </div>
-
-      {/* Top Right Radial Halo behind Graduation Cap */}
-      <div className="signin-portal__glow-halo is-top-right" />
-
-      {/* Sparkles Top Right */}
-      <SparkleStar className="signin-portal__sparkle is-sparkle-1" />
-      <SparkleStar className="signin-portal__sparkle is-sparkle-2" />
-
-      {/* Graduation Cap & Diploma Image */}
-      <img
-        src={graduationCapImg}
-        alt=""
-        className="signin-portal__float-asset is-grad-cap"
-      />
-
-      {/* Bottom Left Rolling Hill Curves */}
-      <svg className="signin-portal__hill-svg is-bottom-left" viewBox="0 0 720 260" preserveAspectRatio="none" fill="none">
-        <path d="M-60 260 C120 180 320 190 540 260 Z" fill="rgba(215, 245, 225, 0.45)" />
-        <path d="M-60 260 C80 195 250 205 460 260 Z" fill="rgba(235, 251, 241, 0.88)" stroke="rgba(22, 163, 74, 0.22)" strokeWidth="1.5" />
-      </svg>
-
-      {/* Books and Leaves Image resting on the bottom-left hill curve */}
-      <img
-        src={booksAndLeavesImg}
-        alt=""
-        className="signin-portal__float-asset is-books"
-      />
-
-      {/* Bottom Right Rolling Hill Curve */}
-      <svg className="signin-portal__hill-svg is-bottom-right" viewBox="0 0 640 240" preserveAspectRatio="none" fill="none">
-        <path d="M180 240 C340 165 500 155 680 135 L680 240 Z" fill="rgba(235, 251, 241, 0.88)" stroke="rgba(22, 163, 74, 0.22)" strokeWidth="1.5" />
-      </svg>
-
-      {/* Leaf Plant Asset (anchored at bottom-right corner, roughly 50% in view) */}
-      <img
-        src={leafPlantImg}
-        alt=""
-        className="signin-portal__float-asset is-leaf-plant"
-      />
-    </div>
-  );
-}
-
 function BrandCard({
   brand,
   onSelect,
@@ -149,21 +78,11 @@ function BrandCard({
       className={`signin-portal__brand-card ${themeClass}`}
       onClick={() => onSelect(brand)}
     >
-      <svg
-        className="signin-portal__card-wave"
-        viewBox="0 0 360 90"
-        preserveAspectRatio="none"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path d="M0,40 C90,12 210,65 360,28 L360,90 L0,90 Z" fill="currentColor" />
-      </svg>
-
       <span className="signin-portal__brand-card-mark">
         {brand.logoUrl ? (
           <img src={brand.logoUrl} alt="" />
         ) : (
-          <Layers3 aria-hidden="true" size={32} strokeWidth={2.4} />
+          <span className="signin-portal__brand-initial" aria-hidden="true">{brand.name.trim().slice(0, 1).toUpperCase()}</span>
         )}
       </span>
 
@@ -190,6 +109,8 @@ function BrandCarousel({
   onSelect: (brand: PublicBrand) => void;
   onRetry: () => void;
 }) {
+  const carouselRef = useRef<HTMLDivElement>(null);
+  const [paused, setPaused] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const [visibleCount, setVisibleCount] = useState(() => {
     if (typeof window === "undefined") return 3;
@@ -246,13 +167,31 @@ function BrandCarousel({
 
     const left = card.getBoundingClientRect().left - viewport.getBoundingClientRect().left + viewport.scrollLeft;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    viewport.scrollTo({ left, behavior: reducedMotion ? "auto" : "smooth" });
+    viewport.scrollTo({ left, behavior: reducedMotion ? "instant" : "smooth" });
     setStartIndex(index);
   };
 
   useEffect(() => {
     setStartIndex((current) => Math.min(current, maxStart));
   }, [maxStart]);
+
+  useEffect(() => {
+    viewportRef.current?.scrollTo({ left: 0, behavior: "instant" });
+    setStartIndex(0);
+  }, [query]);
+
+  const advancePage = useEffectEvent(() => {
+    const carousel = carouselRef.current;
+    if (document.hidden || carousel?.matches(":hover, :focus-within")) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    scrollToIndex(pageStarts[(currentPage + 1) % pageStarts.length]);
+  });
+
+  useEffect(() => {
+    if (!isCarousel || paused || query.trim()) return;
+    const timer = window.setInterval(advancePage, 6000);
+    return () => window.clearInterval(timer);
+  }, [isCarousel, paused, query, startIndex, visibleCount]);
 
   const handleScroll = () => {
     const viewport = viewportRef.current;
@@ -325,64 +264,74 @@ function BrandCarousel({
   return (
     <>
       {brandSelector}
-      <div
-        className="signin-portal__brand-carousel"
-        role="group"
-        aria-label="Available learning brands"
-        aria-roledescription="carousel"
-        aria-busy={loading}
-      >
-        <button
-          type="button"
-          className="signin-portal__carousel-arrow is-previous"
-          aria-label="Previous brands"
-          disabled={currentPage === 0}
-          onClick={() => scrollToIndex(pageStarts[currentPage - 1] ?? 0)}
-        >
-          <ChevronLeft aria-hidden="true" size={24} />
-        </button>
-
+      <div ref={carouselRef} className="signin-portal__carousel-panel">
         <div
-          ref={viewportRef}
-          className="signin-portal__carousel-viewport"
-          role="region"
-          aria-label="Brand carousel items"
-          tabIndex={0}
-          onScroll={handleScroll}
-          onKeyDown={handleKeyDown}
+          className="signin-portal__brand-carousel"
+          role="group"
+          aria-label="Available learning brands"
+          aria-roledescription="carousel"
+          aria-busy={loading}
         >
-          <div className="signin-portal__carousel-track">
-            {filteredBrands.map((brand) => <BrandCard key={brand.code} brand={brand} onSelect={onSelect} />)}
+          <button
+            type="button"
+            className="signin-portal__carousel-arrow is-previous"
+            aria-label="Previous brands"
+            disabled={currentPage === 0}
+            onClick={() => scrollToIndex(pageStarts[currentPage - 1] ?? 0)}
+          >
+            <ChevronLeft aria-hidden="true" size={24} />
+          </button>
+
+          <div
+            ref={viewportRef}
+            className="signin-portal__carousel-viewport"
+            role="region"
+            aria-label="Brand carousel items"
+            tabIndex={0}
+            onScroll={handleScroll}
+            onKeyDown={handleKeyDown}
+          >
+            <div className="signin-portal__carousel-track">
+              {filteredBrands.map((brand) => <BrandCard key={brand.code} brand={brand} onSelect={onSelect} />)}
+            </div>
           </div>
+
+          <button
+            type="button"
+            className="signin-portal__carousel-arrow is-next"
+            aria-label="Next brands"
+            disabled={currentPage === pageStarts.length - 1}
+            onClick={() => scrollToIndex(pageStarts[currentPage + 1] ?? maxStart)}
+          >
+            <ChevronRight aria-hidden="true" size={24} />
+          </button>
         </div>
 
-        <button
-          type="button"
-          className="signin-portal__carousel-arrow is-next"
-          aria-label="Next brands"
-          disabled={currentPage === pageStarts.length - 1}
-          onClick={() => scrollToIndex(pageStarts[currentPage + 1] ?? maxStart)}
-        >
-          <ChevronRight aria-hidden="true" size={24} />
-        </button>
-      </div>
-
-      <div className="signin-portal__carousel-dots" role="group" aria-label="Brand pages">
-        {visiblePages.map((pageStart) => {
-          const pageIndex = pageStarts.indexOf(pageStart);
-          const firstBrand = pageStart + 1;
-          const lastBrand = Math.min(filteredBrands.length, pageStart + visibleCount);
-          return (
-            <button
-              type="button"
-              key={pageStart}
-              className={pageIndex === currentPage ? "is-active" : ""}
-              aria-label={`Show brands ${firstBrand} through ${lastBrand} of ${filteredBrands.length}`}
-              aria-current={pageIndex === currentPage ? "page" : undefined}
-              onClick={() => scrollToIndex(pageStart)}
-            />
-          );
-        })}
+        <div className="signin-portal__carousel-dots" role="group" aria-label="Brand pages">
+          <button
+            type="button"
+            className="signin-portal__rotation-toggle"
+            aria-label={paused ? "Resume automatic brand rotation" : "Pause automatic brand rotation"}
+            onClick={() => setPaused(value => !value)}
+          >
+            {paused ? <Play size={14} aria-hidden="true" /> : <Pause size={14} aria-hidden="true" />}
+          </button>
+          {visiblePages.map((pageStart) => {
+            const pageIndex = pageStarts.indexOf(pageStart);
+            const firstBrand = pageStart + 1;
+            const lastBrand = Math.min(filteredBrands.length, pageStart + visibleCount);
+            return (
+              <button
+                type="button"
+                key={pageStart}
+                className={pageIndex === currentPage ? "is-active" : ""}
+                aria-label={`Show brands ${firstBrand} through ${lastBrand} of ${filteredBrands.length}`}
+                aria-current={pageIndex === currentPage ? "page" : undefined}
+                onClick={() => scrollToIndex(pageStart)}
+              />
+            );
+          })}
+        </div>
       </div>
     </>
   );
@@ -407,7 +356,6 @@ export function SignInPortalPage() {
   if (catalog.loading && (brandCode || roleParam)) {
     return (
       <main className="signin-portal" aria-busy="true">
-        <PortalBackgroundDecorations />
         <div className="signin-portal__loading">
           <span className="signin-portal__brand-mark">
             <BookOpen aria-hidden="true" />
@@ -421,7 +369,6 @@ export function SignInPortalPage() {
   if (brandCode && !brand) {
     return (
       <main className="signin-portal">
-        <PortalBackgroundDecorations />
         <section className="signin-portal__message">
           <span className="signin-portal__brand-mark">
             <BookOpen aria-hidden="true" />
@@ -450,21 +397,7 @@ export function SignInPortalPage() {
     ];
     return (
       <main className="signin-portal signin-portal--roles">
-        <PortalBackgroundDecorations />
-        <header className="signin-portal__topbar">
-          <a className="signin-portal__wordmark" href="/auth/sign-in">
-            <span className="signin-portal__brand-mark">
-              <Sprout aria-hidden="true" />
-            </span>
-            <strong>{brand.name}</strong>
-          </a>
-          <span className="signin-portal__secure">
-            <span className="signin-portal__secure-badge">
-              <Check size={12} strokeWidth={3} />
-            </span>
-            <span>Secure sign in</span>
-          </span>
-        </header>
+        <SignInHeader brand={brand} />
         <section className="signin-portal__role-content">
           <aside className="signin-portal__role-intro">
             <button type="button" className="signin-portal__back" onClick={() => navigateWithState("/auth/sign-in")}>
@@ -493,7 +426,7 @@ export function SignInPortalPage() {
                     <>
                       <span className="signin-portal__popular-badge"><span aria-hidden="true">★</span> Most popular</span>
                       <span className="signin-portal__student-art" aria-hidden="true">
-                        <img src={studentDoctorImg} alt="" />
+                        <img src={studySession} alt="" />
                       </span>
                       <span className="signin-portal__student-info">
                         <span className="signin-portal__role-icon is-student"><Icon aria-hidden="true" /></span>
@@ -529,26 +462,9 @@ export function SignInPortalPage() {
 
   return (
     <main className="signin-portal signin-portal--brands">
-      <PortalBackgroundDecorations />
 
       {/* Top Navigation Bar */}
-      <header className="signin-portal__topbar">
-        <a className="signin-portal__wordmark" href="/auth/sign-in" aria-label="GreenLearn Learning workspace">
-          <span className="signin-portal__brand-mark">
-            <BookOpen aria-hidden="true" />
-          </span>
-          <span>
-            <strong>GreenLearn</strong>
-            <small>Learning workspace</small>
-          </span>
-        </a>
-        <span className="signin-portal__secure">
-          <span className="signin-portal__secure-badge">
-            <Check size={12} strokeWidth={3} />
-          </span>
-          <span>Secure sign in</span>
-        </span>
-      </header>
+      <SignInHeader />
 
       {/* Hero & Brand Carousel Section */}
       <section className="signin-portal__content signin-portal__content--brands">
@@ -564,7 +480,6 @@ export function SignInPortalPage() {
           <p className="signin-portal__intro">
             Select your organization to continue to the right sign-in options.
           </p>
-          <img className="signin-portal__hero-cap" src={graduationCapImg} alt="" />
         </div>
 
         {catalog.error && (

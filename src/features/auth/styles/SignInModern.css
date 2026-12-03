@@ -513,49 +513,37 @@
 }
 
 .signin-portal--credentials .signin-layout {
-  display: block;
-  width: min(100% - 36px, 550px);
+  display: grid;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1fr);
+  width: min(calc(100% - 48px), 1020px);
   min-height: 0;
   margin: auto;
-  padding: 28px 0 34px;
-}
-
-.signin-portal--credentials .signin-form-col {
-  position: relative;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  border: 1px solid rgb(215 234 220 / 90%);
-  border-radius: 26px;
-  background: rgb(255 255 255 / 91%);
-  box-shadow: 0 24px 65px rgb(17 64 38 / 12%);
-  padding: clamp(24px, 4vw, 42px);
-  backdrop-filter: blur(15px);
-}
-
-.signin-credentials-art { position: absolute; z-index: 0; inset: 0; overflow: hidden; pointer-events: none; }
-.signin-credentials-art img { position: absolute; height: auto; object-fit: contain; opacity: .82; filter: drop-shadow(0 14px 24px rgb(18 102 49 / 12%)); }
-.signin-credentials-art__books { width: clamp(180px, 20vw, 330px); left: -30px; bottom: 8%; }
-.signin-credentials-art__cap { width: clamp(170px, 17vw, 285px); top: 12%; right: -18px; }
-.signin-credentials-art__leaves { width: clamp(150px, 15vw, 240px); right: -30px; bottom: -4%; opacity: .58 !important; }
-
-.signin-portal--credentials .signin-form-col { z-index: 1; }
-.signin-portal--credentials .signin-form-col {
-  --form-inset: clamp(20px, 3vw, 34px);
-  padding: 0 var(--form-inset) var(--form-inset);
+  flex: 0 0 auto;
+  border: 1px solid #d8e1d8;
+  border-radius: 22px;
   overflow: hidden;
+  background: #fff;
+  box-shadow: 0 18px 54px rgb(31 53 38 / 9%);
 }
-
+.signin-portal--credentials .signin-form-col {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  padding: clamp(22px, 3.5vw, 48px);
+}
 .signin-credentials-heading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  margin: 0 calc(-1 * var(--form-inset)) 22px;
-  padding: 20px var(--form-inset) 24px;
+  grid-template-rows: auto 1fr auto;
+  align-items: end;
+  gap: 14px;
+  padding: clamp(24px, 3.5vw, 44px);
   color: #fff;
-  background: radial-gradient(ellipse at top right, #367e5b, transparent 68%), #124534;
+  background: linear-gradient(0deg, rgb(8 29 21 / 97%), rgb(12 33 26 / 54%) 67%, rgb(10 30 23 / 79%)),
+    url("../../../Assets/logins/reading-room.jpg") 83% center / cover;
+  background-color: #183b2c;
 }
+
 .signin-credentials-symbol {
   grid-area: 1 / 2;
   display: grid;
@@ -583,7 +571,7 @@
 }
 .signin-portal--credentials .signin-title {
   color: #fff;
-  font-size: clamp(30px, 4vw, 39px);
+  font: 500 clamp(34px, 4vw, 52px)/1.04 Georgia, serif;
   letter-spacing: -.045em;
 }
 .signin-portal--credentials .signin-title span { color: #b8eac5; }
@@ -649,18 +637,14 @@
   background: linear-gradient(110deg, #08783f, #075e35);
 }
 
-@media (max-width: 600px) {
-  .signin-credentials-art__books { width: 125px; left: -50px; bottom: 4%; opacity: .35 !important; }
-  .signin-credentials-art__cap { width: 120px; top: 10%; right: -50px; opacity: .32 !important; }
-  .signin-credentials-art__leaves { display: none; }
+@media (max-width: 760px) {
   .signin-portal--credentials .signin-layout {
-    width: calc(100% - 28px);
-    padding: 24px 0;
+    width: min(calc(100% - 28px), 540px);
+    grid-template-columns: minmax(0, 1fr);
+    margin-block: 20px;
+    align-self: center;
   }
-  .signin-portal--credentials .signin-form-col {
-    border-radius: 20px;
-    --form-inset: 19px;
-  }
+  .signin-credentials-heading { padding: 20px 22px; gap: 10px; }
   .signin-credentials-symbol svg { width: 26px; height: 26px; }
   .signin-portal--credentials .signin-title { font-size: 31px; }
   .signin-portal--credentials .signin-subtitle { font-size: 13px; }

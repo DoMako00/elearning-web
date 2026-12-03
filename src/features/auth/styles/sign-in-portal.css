@@ -14,154 +14,11 @@
   flex-direction: column;
   overflow-x: hidden;
   overflow-y: auto;
-  background:
-    radial-gradient(circle at 86% 16%, rgba(205, 245, 220, 0.45) 0%, transparent 42%),
-    radial-gradient(circle at 12% 85%, rgba(195, 244, 214, 0.5) 0%, transparent 38%),
-    linear-gradient(135deg, #f3faf6 0%, #ffffff 48%, #f5fbf7 100%);
+  background: #f6f7f2;
   color: var(--portal-ink);
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-
-/* ──────────────────────────────────────────────────────────────────
-   Background Artwork, Masks, Strokes, and Floating 3D Assets
-   ────────────────────────────────────────────────────────────────── */
-
-.signin-portal__decorations {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  overflow: hidden;
-}
-
-/* Top Left Wave Contour Strokes */
-.signin-portal__contour-svg.is-top-left {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: clamp(280px, 32vw, 500px);
-  height: auto;
-  pointer-events: none;
-}
-
-/* Top Left 4x5 Dot Matrix */
-.signin-portal__dot-matrix {
-  position: absolute;
-  top: clamp(86px, 12vh, 130px);
-  left: clamp(20px, 3vw, 45px);
-  display: grid;
-  grid-template-columns: repeat(4, 5px);
-  gap: 16px;
-  pointer-events: none;
-}
-
-.signin-portal__dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #22c55e;
-  opacity: 0.32;
-}
-
-/* Top Right Radial Glow Halo */
-.signin-portal__glow-halo.is-top-right {
-  position: absolute;
-  top: clamp(35px, 6vh, 75px);
-  right: clamp(10px, 2.5vw, 40px);
-  width: clamp(300px, 28vw, 440px);
-  height: clamp(300px, 28vw, 440px);
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(185, 245, 210, 0.55) 0%, rgba(185, 245, 210, 0) 70%);
-  filter: blur(14px);
-  pointer-events: none;
-}
-
-/* 4-point Sparkle Stars */
-.signin-portal__sparkle {
-  position: absolute;
-  color: #16a34a;
-  pointer-events: none;
-}
-
-.signin-portal__sparkle.is-sparkle-1 {
-  top: clamp(65px, 9vh, 105px);
-  right: clamp(20px, 4.5vw, 75px);
-  width: 22px;
-  height: 22px;
-  opacity: 0.7;
-}
-
-.signin-portal__sparkle.is-sparkle-2 {
-  top: clamp(130px, 17vh, 195px);
-  right: clamp(230px, 23vw, 360px);
-  width: 14px;
-  height: 14px;
-  opacity: 0.45;
-}
-
-/* Floating Assets */
-.signin-portal__float-asset {
-  position: absolute;
-  pointer-events: none;
-  user-select: none;
-  z-index: 1;
-}
-
-/* Top-Right: Graduation Cap & Diploma */
-.signin-portal__float-asset.is-grad-cap {
-  top: clamp(55px, 7.5vh, 85px);
-  right: clamp(15px, 3.5vw, 65px);
-  width: clamp(220px, 21vw, 340px);
-  aspect-ratio: 715 / 603;
-  object-fit: contain;
-  filter: drop-shadow(0 14px 28px rgba(10, 45, 25, 0.08));
-}
-
-/* Bottom-Left: Books and Leaves */
-.signin-portal__float-asset.is-books {
-  bottom: clamp(25px, 4.5vh, 65px);
-  left: clamp(15px, 3vw, 55px);
-  width: clamp(210px, 19vw, 310px);
-  aspect-ratio: 755 / 580;
-  object-fit: contain;
-  filter: drop-shadow(0 12px 24px rgba(10, 45, 25, 0.09));
-}
-
-/* Bottom-Right: Leaf Plant Asset (Roughly 50% visible, rest cut off by screen edge) */
-.signin-portal__float-asset.is-leaf-plant {
-  bottom: clamp(-60px, -4.5vh, -90px);
-  right: clamp(-65px, -4.5vw, -100px);
-  width: clamp(280px, 24vw, 420px);
-  aspect-ratio: 645 / 590;
-  object-fit: contain;
-  filter: drop-shadow(0 12px 26px rgba(10, 45, 25, 0.08));
-  transform: rotate(-90deg);
-}
-
-/* Bottom Hill Wave SVGs */
-.signin-portal__hill-svg {
-  position: absolute;
-  bottom: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.signin-portal__hill-svg.is-bottom-left {
-  left: 0;
-  width: clamp(340px, 44vw, 660px);
-  height: clamp(140px, 20vh, 240px);
-}
-
-.signin-portal__hill-svg.is-bottom-right {
-  right: 0;
-  width: clamp(300px, 38vw, 580px);
-  height: clamp(120px, 18vh, 220px);
-}
-
-/* ──────────────────────────────────────────────────────────────────
-   Top Navigation Bar
-   ────────────────────────────────────────────────────────────────── */
 
 .signin-portal__topbar {
   position: relative;
@@ -270,12 +127,12 @@
   width: 100%;
   overflow: hidden;
   margin-bottom: clamp(20px, 3vh, 32px);
-  padding: clamp(22px, 3vw, 44px);
+  padding: clamp(26px, 4vw, 58px);
   border-radius: 24px;
   text-align: start;
-  background:
-    radial-gradient(ellipse at 92% 135%, transparent 38%, rgb(150 237 191 / 13%) 38.3%, transparent 56%),
-    linear-gradient(110deg, #10392f, #155a42 63%, #33825b);
+  background: linear-gradient(90deg, rgb(9 27 22 / 90%), rgb(16 35 27 / 66%) 48%, transparent 77%),
+    url("../../../Assets/logins/reading-room.jpg") center 66% / cover;
+  background-color: #163c2e;
 }
 .signin-portal__brand-hero .signin-portal__eyebrow-pill {
   color: #d3f3df;
@@ -288,7 +145,8 @@
 .signin-portal__brand-hero .signin-portal__hero-title {
   text-align: start;
   color: #fff;
-  font-size: clamp(32px, 4.4vw, 60px);
+  font: 500 clamp(38px, 5vw, 72px)/1 Georgia, serif;
+  letter-spacing: -.045em;
 }
 .signin-portal__brand-hero .signin-portal__hero-accent { color: #ade5ba; }
 .signin-portal__brand-hero .signin-portal__intro {
@@ -297,20 +155,8 @@
   text-align: start;
   color: #dcece1;
 }
-.signin-portal__hero-cap {
-  position: absolute;
-  z-index: -1;
-  width: 35%;
-  height: 88%;
-  inset: 6% 4% auto auto;
-  object-fit: contain;
-  filter: drop-shadow(0 14px 12px rgb(5 35 23 / 24%));
-}
-.signin-portal--brands .is-grad-cap,
-.signin-portal--roles .is-books { display: none; }
-
 @media (max-width: 600px) {
-  .signin-portal__hero-cap { width: 24%; height: 54%; top: 2%; right: 2%; }
+  .signin-portal__brand-hero { background-position: center, 65% center; background-image: linear-gradient(90deg, rgb(9 27 22 / 94%), rgb(9 27 22 / 64%)), url("../../../Assets/logins/reading-room.jpg"); }
   .signin-portal__brand-hero .signin-portal__intro { max-width: none; font-size: 14px; }
 }
 
@@ -397,6 +243,8 @@
    Brand Carousel Track & Cards
    ────────────────────────────────────────────────────────────────── */
 
+.signin-portal__carousel-panel { width: 100%; min-width: 0; }
+
 .signin-portal__brand-carousel {
   width: min(100%, 1264px);
   display: grid;
@@ -475,93 +323,22 @@
   transform: translateY(-4px);
 }
 
-/* Brand Theme: Medway (Mint Green) */
-.signin-portal__brand-card.is-brand-medway {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(240, 252, 244, 0.92));
-  border: 1.5px solid #d4ecdb;
-  box-shadow: 0 10px 28px rgba(22, 100, 50, 0.06);
-  color: rgba(220, 248, 230, 0.7); /* sets wave stroke/fill color */
+.signin-portal__brand-card {
+  --mark-bg: #e4efe4;
+  --mark-ink: #28553b;
+  border: 1px solid #d9e2d8;
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(25 53 36 / 5%);
 }
-
-.signin-portal__brand-card.is-brand-medway .signin-portal__brand-card-mark {
-  background: #dcf6e5;
-  color: #15803d;
-}
-
-.signin-portal__brand-card.is-brand-medway:hover {
-  border-color: #8edaa4;
-  box-shadow: 0 16px 36px rgba(22, 120, 60, 0.12);
-}
-
-/* Brand Theme: Elite (Featured Sky Blue with Vibrant Green Border) */
-.signin-portal__brand-card.is-brand-elite {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(238, 246, 255, 0.94));
-  border: 1.5px solid #d6e4f8;
-  box-shadow: 0 10px 28px rgb(41 76 115 / 7%);
-  color: rgba(224, 242, 254, 0.85); /* sets wave color */
-}
-
-.signin-portal__brand-card.is-brand-elite .signin-portal__brand-card-mark {
-  background: #dbeafe;
-  color: #2563eb;
-}
-
-.signin-portal__brand-card.is-brand-elite:hover {
-  border-color: #15803d;
-  box-shadow: 0 0 30px rgba(22, 163, 74, 0.22), 0 18px 40px rgba(22, 116, 60, 0.15);
-}
-
-
-/* Brand Theme: Nexus (Soft Lavender) */
-.signin-portal__brand-card.is-brand-nexus {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(246, 241, 255, 0.92));
-  border: 1.5px solid #ded6f6;
-  box-shadow: 0 10px 28px rgba(110, 70, 180, 0.06);
-  color: rgba(243, 238, 255, 0.85); /* sets wave color */
-}
-
-.signin-portal__brand-card.is-brand-nexus .signin-portal__brand-card-mark {
-  background: #ede9fe;
-  color: #7c3aed;
-}
-
-.signin-portal__brand-card.is-brand-nexus:hover {
-  border-color: #bfaef3;
-  box-shadow: 0 16px 36px rgba(124, 58, 237, 0.12);
-}
-
-.signin-portal__brand-card.is-brand-default {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(240, 252, 244, 0.94));
-  border: 1.5px solid #d4ecdb;
-  box-shadow: 0 10px 28px rgba(22, 100, 50, 0.06);
-  color: rgba(220, 248, 230, 0.7);
-}
-
-.signin-portal__brand-card.is-brand-default .signin-portal__brand-card-mark {
-  background: #dcf6e5;
-  color: #15803d;
-}
-
-.signin-portal__brand-card.is-brand-default:hover {
-  border-color: #8edaa4;
-  box-shadow: 0 16px 36px rgba(22, 120, 60, 0.12);
-}
-
-/* Card Bottom Wave Mask */
-.signin-portal__card-wave {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  width: 100%;
-  height: 75px;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.9;
-}
+.signin-portal__brand-card.is-brand-elite { --mark-bg: #e5edf4; --mark-ink: #345775; }
+.signin-portal__brand-card.is-brand-nexus { --mark-bg: #efeaf5; --mark-ink: #634779; }
+.signin-portal__brand-card:hover { border-color: var(--mark-ink); }
+.signin-portal__brand-initial { font: 500 2.25rem/1 Georgia, serif; }
 
 /* Card Icon Mark */
 .signin-portal__brand-card-mark {
+  background: var(--mark-bg);
+  color: var(--mark-ink);
   position: relative;
   z-index: 2;
   width: 68px;
@@ -660,8 +437,22 @@
 
 .signin-portal__carousel-dots button.is-active {
   background: #09823f;
+  flex-basis: 22px;
   width: 22px;
   border-radius: 9999px;
+}
+
+.signin-portal__carousel-dots .signin-portal__rotation-toggle {
+  display: grid;
+  place-items: center;
+  flex-basis: 32px;
+  height: 32px;
+  color: #24553c;
+  background: #e5eee7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signin-portal__carousel-dots .signin-portal__rotation-toggle { display: none; }
 }
 
 .signin-portal__carousel-viewport:focus-visible {
@@ -1092,26 +883,8 @@
   }
 
   /* Scale down floating assets so they don't crowd the cards */
-  .signin-portal__float-asset.is-grad-cap {
-    width: 170px;
-    top: 65px;
-    right: -20px;
-    opacity: 0.85;
-  }
 
-  .signin-portal__float-asset.is-books {
-    width: 160px;
-    bottom: 20px;
-    left: -20px;
-    opacity: 0.85;
-  }
 
-  .signin-portal__float-asset.is-leaf-plant {
-    width: 220px;
-    bottom: -45px;
-    right: -55px;
-    opacity: 0.85;
-  }
 }
 
 @media (min-width: 601px) and (max-width: 1023px) {
@@ -1141,57 +914,7 @@
 }
 
 /* Role selection: welcome copy, featured student portal, and compact role cards. */
-.signin-portal--roles {
-  overflow-x: hidden;
-  overflow-y: auto;
-  background:
-    radial-gradient(ellipse at 56% -12%, rgba(203, 247, 222, 0.76), transparent 44%),
-    radial-gradient(ellipse at 4% 100%, rgba(207, 247, 224, 0.72), transparent 36%),
-    linear-gradient(120deg, #f7fcf9 0%, #ffffff 47%, #f3fbf6 100%);
-}
-
-.signin-portal--roles .signin-portal__topbar {
-  min-height: 88px;
-  background: transparent;
-  border-bottom: 0;
-  backdrop-filter: none;
-}
-
-.signin-portal--roles .signin-portal__wordmark {
-  gap: 16px;
-}
-
-.signin-portal--roles .signin-portal__wordmark strong {
-  color: #086b3c;
-  font-size: 29px;
-  font-weight: 800;
-  letter-spacing: -0.055em;
-}
-
-.signin-portal--roles .signin-portal__brand-mark {
-  width: 58px;
-  height: 58px;
-  border-radius: 19px;
-  background: rgba(255, 255, 255, 0.64);
-  border-color: #a7e3bf;
-  color: #087744;
-  box-shadow: none;
-}
-
-.signin-portal--roles .signin-portal__brand-mark svg {
-  width: 29px;
-  height: 29px;
-}
-
-.signin-portal--roles .signin-portal__secure-badge {
-  width: 28px;
-  height: 30px;
-  border-radius: 5px 5px 11px 11px;
-}
-
-.signin-portal--roles .signin-portal__float-asset.is-grad-cap {
-  display: none;
-}
+.signin-portal__brand-mark img { width: 80%; height: 80%; object-fit: contain; }
 
 .signin-portal__role-content {
   position: relative;
@@ -1347,32 +1070,17 @@
 .signin-portal__student-art {
   position: relative;
   min-height: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  margin: -20px calc(-1 * clamp(22px, 2.15vw, 34px)) 0;
   overflow: hidden;
-  border-radius: 48% 48% 27% 27%;
-  background: radial-gradient(ellipse at 50% 61%, rgba(111, 238, 165, 0.34), rgba(186, 250, 215, 0.2) 54%, transparent 72%);
-  pointer-events: none;
+  background: #ddd7ca;
 }
-
-.signin-portal__student-art::before {
-  position: absolute;
-  inset: 19% 5% 0;
-  border-radius: 48% 48% 24% 24%;
-  background: linear-gradient(145deg, rgba(209, 250, 225, .7), rgba(158, 241, 191, .45));
-  content: "";
-}
-
 .signin-portal__student-art img {
-  z-index: 1;
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  object-position: center bottom;
-  filter: drop-shadow(0 16px 16px rgba(18, 75, 46, 0.12));
+  object-fit: cover;
+  object-position: 50% 35%;
 }
 
 .signin-portal__student-info {
@@ -1634,9 +1342,7 @@
 
 
 
-  .signin-portal__student-art img {
-    width: min(100%, 390px);
-  }
+  .signin-portal__student-art { margin: -18px -20px 0; }
 
   .signin-portal__role-grid--showcase .signin-portal__role-card:not(.is-student) {
     min-height: 185px;
@@ -1737,30 +1443,9 @@
     font-size: 12px;
   }
 
-  .signin-portal__float-asset.is-grad-cap {
-    width: 130px;
-    top: 55px;
-    right: -25px;
-    opacity: 0.6;
-  }
 
-  .signin-portal__float-asset.is-books {
-    width: 130px;
-    bottom: 10px;
-    left: -25px;
-    opacity: 0.6;
-  }
 
-  .signin-portal__float-asset.is-leaf-plant {
-    width: 170px;
-    bottom: -35px;
-    right: -45px;
-    opacity: 0.65;
-  }
 
-  .signin-portal__dot-matrix {
-    display: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
