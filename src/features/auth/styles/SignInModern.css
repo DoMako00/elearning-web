@@ -507,14 +507,14 @@
 
 /* The credential step uses the same GreenLearn portal shell as brand and role selection. */
 .signin-portal--credentials {
-  height: 100dvh;
+  height: auto;
   overflow-x: hidden;
   overflow-y: auto;
 }
 
 .signin-portal--credentials .signin-layout {
   display: block;
-  width: min(100% - 36px, 610px);
+  width: min(100% - 36px, 550px);
   min-height: 0;
   margin: auto;
   padding: 28px 0 34px;
@@ -540,34 +540,60 @@
 .signin-credentials-art__leaves { width: clamp(150px, 15vw, 240px); right: -30px; bottom: -4%; opacity: .58 !important; }
 
 .signin-portal--credentials .signin-form-col { z-index: 1; }
-.signin-credentials-symbol { width: 72px; height: 72px; display: grid; place-items: center; margin: -72px auto 18px; border: 7px solid #f2fbf5; border-radius: 50%; background: linear-gradient(145deg, #d7f7e3, #b8edca); color: #0b8a4b; box-shadow: 0 8px 22px rgb(12 130 62 / 14%); }
-.signin-credentials-symbol svg { width: 32px; height: 32px; stroke-width: 2.3; }
+.signin-portal--credentials .signin-form-col {
+  --form-inset: clamp(20px, 3vw, 34px);
+  padding: 0 var(--form-inset) var(--form-inset);
+  overflow: hidden;
+}
 
+.signin-credentials-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  margin: 0 calc(-1 * var(--form-inset)) 22px;
+  padding: 20px var(--form-inset) 24px;
+  color: #fff;
+  background: radial-gradient(ellipse at top right, #367e5b, transparent 68%), #124534;
+}
+.signin-credentials-symbol {
+  grid-area: 1 / 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #d0efda;
+  background: #30684f;
+  border-radius: 12px;
+}
+.signin-credentials-symbol svg { width: 22px; height: 22px; }
 .signin-portal--credentials .signin-selected-brand {
-  margin: 0 0 20px;
-  border: 1px solid #dcece0;
-  border-radius: 999px;
-  background: #f4fbf6;
-  padding: 9px 13px;
+  grid-area: 1 / 1;
+  margin: 0;
+  width: fit-content;
+  padding: 6px 0;
+  color: #d4eddf;
 }
-
-.signin-portal--credentials .signin-title {
-  text-align: center;
-  margin: 0 0 9px;
-  color: #102a28;
-  font-size: clamp(30px, 4vw, 42px);
-  letter-spacing: -.05em;
-}
-.signin-portal--credentials .signin-title span { color: #128747; }
-
+.signin-portal--credentials .signin-selected-brand:hover { color: #fff; }
+.signin-portal--credentials .signin-title,
 .signin-portal--credentials .signin-subtitle {
-  max-width: 500px;
-  margin-right: auto;
-  margin-left: auto;
+  grid-column: 1 / -1;
+  margin: 0;
+  text-align: start;
+}
+.signin-portal--credentials .signin-title {
+  color: #fff;
+  font-size: clamp(30px, 4vw, 39px);
+  letter-spacing: -.045em;
+}
+.signin-portal--credentials .signin-title span { color: #b8eac5; }
+.signin-portal--credentials .signin-subtitle { color: #dcece3; font-size: 15px; overflow-wrap: anywhere; }
+.signin-portal__footer {
+  position: relative;
+  padding: 8px 16px 18px;
+  color: #526a5b;
+  font-size: 12px;
   text-align: center;
-  margin: 0 0 24px;
-  color: #586d70;
-  font-size: 15px;
 }
 
 .signin-portal--credentials .signin-role-tabs {
@@ -579,7 +605,7 @@
   background: #f6faf7;
   padding: 4px;
 }
-.signin-portal--credentials .signin-role-tabs button { flex: 1; min-height: 42px; padding: 0 10px; border-radius: 10px; }
+.signin-portal--credentials .signin-role-tabs button { flex: 1; min-height: 42px; font-size: 13px; padding: 0 10px; border-radius: 10px; }
 .signin-portal--credentials .signin-role-tabs button[aria-selected="true"] { background: #fff; box-shadow: 0 2px 8px rgb(15 63 34 / 9%); }
 .signin-portal--credentials .signin-role-tabs button[aria-selected="true"]::after { display: none; }
 
@@ -599,6 +625,18 @@
 }
 .signin-portal--credentials .signin-form-col > .signin-form .signin-field-group > .signin-input { width: 100%; min-height: 54px; border: 1px solid #d8e2e6; border-radius: 13px; background: linear-gradient(180deg, #fff, #f9fbfc); padding: 0 16px; color: #132c32; box-shadow: inset 0 1px 2px rgb(17 45 51 / 3%); }
 .signin-portal--credentials .signin-input-wrapper { min-height: 54px; border-color: #d8e2e6; background: linear-gradient(180deg, #fff, #f9fbfc); }
+
+.signin-portal--credentials .signin-field-group > input:focus-visible,
+.signin-portal--credentials .signin-input-wrapper:focus-within {
+  outline: 2px solid #23845b;
+  outline-offset: 2px;
+}
+
+.signin-portal--credentials .signin-input-wrapper.has-error,
+.signin-portal--credentials .signin-form-col .signin-field-group > input[aria-invalid="true"] {
+  border-color: #c44141;
+  background: #fffafa;
+}
 
 .signin-portal--credentials .signin-submit-btn {
   min-height: 51px;
@@ -621,9 +659,8 @@
   }
   .signin-portal--credentials .signin-form-col {
     border-radius: 20px;
-    padding: 23px 19px;
+    --form-inset: 19px;
   }
-  .signin-credentials-symbol { margin-top: -51px; width: 58px; height: 58px; border-width: 5px; }
   .signin-credentials-symbol svg { width: 26px; height: 26px; }
   .signin-portal--credentials .signin-title { font-size: 31px; }
   .signin-portal--credentials .signin-subtitle { font-size: 13px; }

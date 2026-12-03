@@ -134,11 +134,12 @@ export function SignInPage({ brandCode = "elite", brandName = "Elite", role = "s
       <div className="signin-layout">
         {/* Left Column: Sign-in Form */}
         <div className="signin-form-col">
-          <span className="signin-credentials-symbol" aria-hidden="true"><CircleUserRound /></span>
-          {/* Heading */}
-          <a className="signin-selected-brand" href={`/auth/sign-in/${encodeURIComponent(brandCode)}`}><ArrowRight className="is-back" aria-hidden="true" /> {brandName} <span>·</span> Change role</a>
-          <h1 className="signin-title">{role === "student" && mode === "activate" ? <>{activationLinkTicket ? "Verify your " : "Activate "}<span>{activationLinkTicket ? "email" : "account"}</span></> : <>{role === "student" ? "Student" : role === "admin" ? "Admin" : "Instructor"} <span>sign in</span></>}</h1>
-          <p className="signin-subtitle">{role === "student" ? mode === "activate" ? activationLinkTicket ? `Enter the 8-digit code sent to ${activationEmail}. Your setup code stays valid until this email is verified.` : "Enter the setup details from your Admin and an email address. We’ll verify the email before activating your account." : "Sign in to your student learning workspace." : `Use your verified ${role === "admin" ? "Admin" : "Instructor"} email for ${brandName}.`}</p>
+          <header className="signin-credentials-heading">
+            <span className="signin-credentials-symbol" aria-hidden="true"><CircleUserRound /></span>
+            <a className="signin-selected-brand" href={`/auth/sign-in/${encodeURIComponent(brandCode)}`}><ArrowRight className="is-back" aria-hidden="true" /> {brandName} <span>·</span> Change role</a>
+            <h1 className="signin-title">{role === "student" && mode === "activate" ? <>{activationLinkTicket ? "Verify your " : "Activate "}<span>{activationLinkTicket ? "email" : "account"}</span></> : <>{role === "student" ? "Student" : role === "admin" ? "Admin" : "Instructor"} <span>sign in</span></>}</h1>
+            <p className="signin-subtitle">{role === "student" ? mode === "activate" ? activationLinkTicket ? `Enter the 8-digit code sent to ${activationEmail}. Your setup code stays valid until this email is verified.` : "Enter the setup details from your Admin and an email address. We’ll verify the email before activating your account." : "Sign in to your student learning workspace." : `Use your verified ${role === "admin" ? "Admin" : "Instructor"} email for ${brandName}.`}</p>
+          </header>
           {role === "student" && <div className="signin-role-tabs" role="tablist" aria-label="Student account access type">
             <button type="button" role="tab" aria-selected={mode === "activate"} onClick={() => {setStudentMode("activate");setChallengeId(null);setActivationLinkTicket(null);setActivationOtp("");setErrors({});}}>Activate account</button>
             <button type="button" role="tab" aria-selected={mode === "signin"} onClick={() => {setStudentMode("signin");setChallengeId(null);setErrors({});}}>Sign in</button>
@@ -159,12 +160,12 @@ export function SignInPage({ brandCode = "elite", brandName = "Elite", role = "s
             {mode === "activate" && !activationLinkTicket ? <>
             <div className="signin-field-group">
               <label htmlFor="signin-account-id" className="signin-field-label">Account Identifier</label>
-              <input id="signin-account-id" value={accountIdentifier} onChange={e=>{setAccountIdentifier(e.target.value);setErrors(prev=>({...prev,accountIdentifier:"",form:""}));}} className="signin-input" autoComplete="off" />
+              <input id="signin-account-id" aria-invalid={Boolean(errors.accountIdentifier)} value={accountIdentifier} onChange={e=>{setAccountIdentifier(e.target.value);setErrors(prev=>({...prev,accountIdentifier:"",form:""}));}} className="signin-input" autoComplete="off" />
               {errors.accountIdentifier && <span className="signin-field-error" role="alert">{errors.accountIdentifier}</span>}
             </div>
             <div className="signin-field-group">
               <label htmlFor="signin-setup-code" className="signin-field-label">Setup Code</label>
-              <input id="signin-setup-code" type="password" value={setupCode} onChange={e=>{setSetupCode(e.target.value);setErrors(prev=>({...prev,setupCode:"",form:""}));}} className="signin-input" autoComplete="one-time-code" />
+              <input id="signin-setup-code" aria-invalid={Boolean(errors.setupCode)} type="password" value={setupCode} onChange={e=>{setSetupCode(e.target.value);setErrors(prev=>({...prev,setupCode:"",form:""}));}} className="signin-input" autoComplete="one-time-code" />
               {errors.setupCode && <span className="signin-field-error" role="alert">{errors.setupCode}</span>}
             </div>
             <div className="signin-field-group">
@@ -187,7 +188,7 @@ export function SignInPage({ brandCode = "elite", brandName = "Elite", role = "s
                 Email address
               </label>
               <div
-                className={`signin-input-wrapper signin-input-wrapper--otp ${
+                className={`signin-input-wrapper ${
                   errors.identifier ? "has-error" : ""
                 }`}
               >
@@ -203,7 +204,7 @@ export function SignInPage({ brandCode = "elite", brandName = "Elite", role = "s
                     setIdentifier(e.target.value);
                     setErrors((prev) => ({ ...prev, identifier: "", form: "" }));
                   }}
-                  className="signin-input signin-input--otp"
+                  className="signin-input"
                   aria-invalid={Boolean(errors.identifier)}
                 />
               </div>
@@ -237,7 +238,7 @@ export function SignInPage({ brandCode = "elite", brandName = "Elite", role = "s
                     setOtp(e.target.value.replace(/\D/g, "").slice(0, EMAIL_OTP_LENGTH));
                     setErrors((prev) => ({ ...prev, otp: "", form: "" }));
                   }}
-                  className="signin-input"
+                  className="signin-input signin-input--otp"
                   aria-invalid={Boolean(errors.otp)}
                 />
               </div>

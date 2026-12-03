@@ -527,9 +527,8 @@ export function SignInPortalPage() {
     );
   }
 
-  // Brand Selector Main Screen (matches reference UI)
   return (
-    <main className="signin-portal">
+    <main className="signin-portal signin-portal--brands">
       <PortalBackgroundDecorations />
 
       {/* Top Navigation Bar */}
@@ -553,22 +552,20 @@ export function SignInPortalPage() {
 
       {/* Hero & Brand Carousel Section */}
       <section className="signin-portal__content signin-portal__content--brands">
-        {/* Welcome Back Pill */}
-        <div className="signin-portal__eyebrow-pill">
-          <span className="signin-portal__star-icon">★</span>
-          <span>Welcome Back</span>
+        <div className="signin-portal__brand-hero">
+          <div className="signin-portal__eyebrow-pill">
+            <span className="signin-portal__star-icon" aria-hidden="true">★</span>
+            <span>Welcome Back</span>
+          </div>
+          <h1 className="signin-portal__hero-title">
+            Choose your<br />
+            <span className="signin-portal__hero-accent">learning</span> brand
+          </h1>
+          <p className="signin-portal__intro">
+            Select your organization to continue to the right sign-in options.
+          </p>
+          <img className="signin-portal__hero-cap" src={graduationCapImg} alt="" />
         </div>
-
-        {/* Main Title */}
-        <h1 className="signin-portal__hero-title">
-          Choose your<br />
-          <span className="signin-portal__hero-accent">learning</span> brand
-        </h1>
-
-        {/* Subtitle */}
-        <p className="signin-portal__intro">
-          Select your organization to continue to the right sign-in options.
-        </p>
 
         {catalog.error && (
           <div className="signin-portal__catalog-notice" role="status">
