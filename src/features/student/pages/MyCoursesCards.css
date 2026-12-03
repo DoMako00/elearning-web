@@ -1,0 +1,102 @@
+/* My Courses uses the same layout for loading and loaded content. */
+.student-page--courses .course-focus-card {
+  border-color: #296953;
+  box-shadow: 0 4px 14px rgb(12 57 40 / 9%);
+}
+
+.student-page--courses .course-focus-card::before {
+  background: linear-gradient(110deg, rgb(5 55 40 / 76%), transparent 67%),
+    radial-gradient(ellipse at top right, rgb(96 215 158 / 20%), transparent 62%);
+}
+
+.student-page--courses .course-focus-card__status {
+  padding: 5px 11px;
+  color: #d9ffea;
+  background: #146847;
+  border: 1px solid rgb(168 244 203 / 30%);
+  letter-spacing: .045em;
+}
+
+.student-page--courses .course-focus-card__lesson {
+  width: fit-content;
+  max-width: 100%;
+  padding-top: 9px;
+  border-top: 1px solid rgb(171 234 202 / 32%);
+}
+
+.student-page--courses .course-focus-card__footer b {
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid rgb(194 238 213 / 32%);
+  border-radius: 7px;
+  background: rgb(2 40 28 / 48%);
+}
+
+.student-page--courses .course-summary {
+  background: linear-gradient(135deg, #fff 58%, #f2faf5);
+  border-color: #ceded5;
+  box-shadow: 0 3px 12px rgb(24 75 50 / 6%);
+}
+
+.student-page--courses .course-summary--week header {
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}
+
+.student-page--courses .course-summary--week header > svg {
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 8px;
+  background: #e4f4eb;
+  color: #16724b;
+}
+
+.student-page--courses .week-days {
+  display: flex;
+  align-items: center;
+  padding-right: 28%;
+  background: url("../../../Assets/logins/books-and-leaves.webp") right center / 26% auto no-repeat;
+}
+
+.student-page--courses .week-days p { margin: 0; }
+.student-page--courses .course-summary--week footer { background: #eaf6ef; }
+.student-page--courses .pace-completion {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #105a40;
+}
+.student-page--courses .pace-completion__ring { width: .95em; height: .95em; }
+.student-page--courses .pace-switch__btn.is-active { background: #146b49; color: white; }
+
+.student-page--courses .course-library__card {
+  border-color: #cbded3;
+  box-shadow: 0 3px 12px rgb(24 75 50 / 7%);
+}
+
+.student-page--courses .course-library__art em {
+  border-radius: 6px;
+  color: white;
+  background: rgb(16 71 49 / 92%);
+}
+.student-page--courses .course-library__art em + em { background: rgb(33 52 45 / 80%); }
+.student-page--courses .course-library__card-body {
+  background: linear-gradient(160deg, #fff 58%, #f4faf6);
+  row-gap: 4px;
+}
+.student-page--courses .course-library__card footer {
+  border-top: 1px solid #dce9e1;
+}
+.student-page--courses .course-library__card footer button {
+  color: white;
+  background: #17684c;
+  border-color: #17684c;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .student-page--courses .course-library__art > img { transition: transform 220ms ease-out; }
+  .student-page--courses .course-library__card:is(:hover, :focus-within) .course-library__art > img {
+    transform: scale(1.025);
+  }
+}

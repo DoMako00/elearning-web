@@ -6,6 +6,7 @@ import { useAuth } from "../../../app/providers/AuthProvider";
 import { CourseLibrary } from "../../../components/ui/CourseLibrary";
 import { MyCoursesSkeleton } from "../../../components/ui/Skeleton";
 import heroBackground from "../../../Assets/dashboard/my-courses-hero-background.webp";
+import "./MyCoursesCards.css";
 import { useStudentCourseList } from "../api/useStudentCourses";
 import { useStudentProgress, useStudentSavedCourses, useToggleStudentSavedCourse } from "../api/useStudentLearning";
 import { classifyStudentApiError } from "../api/studentApiErrors";
@@ -306,7 +307,17 @@ export function MyCoursesPage() {
                   <header className="flex justify-between items-start">
                     <div>
                       <h2>Your pace</h2>
-                      <strong>{progressQuery.data ? `${progressQuery.data.completionPercent}%` : "—"}</strong>
+                      <strong className="pace-completion">
+                        {progressQuery.data ? `${progressQuery.data.completionPercent}%` : "—"}
+                        {progressQuery.data && (
+                          <svg viewBox="0 0 36 36" aria-hidden="true" className="pace-completion__ring">
+                            <circle cx="18" cy="18" r="14" fill="none" stroke="#daede4" strokeWidth="4" />
+                            <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" strokeWidth="4"
+                              pathLength="100" strokeDasharray={`${Math.min(100, Math.max(0, progressQuery.data.completionPercent))} 100`}
+                              transform="rotate(-90 18 18)" />
+                          </svg>
+                        )}
+                      </strong>
                       <small>Overall completion</small>
                     </div>
                     <div className="pace-header-actions">
