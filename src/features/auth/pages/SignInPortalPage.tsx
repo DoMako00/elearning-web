@@ -233,12 +233,14 @@ function BrandCarousel({
 
   const brandSelector = (
     <>
-      <label className="signin-portal__brand-search">
-        <Search size={19} aria-hidden="true" />
-        <span className="signin-portal__visually-hidden">Search brands</span>
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search brands…" />
-        {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear brand search">×</button>}
-      </label>
+      <div className="signin-portal__catalog-toolbar">
+        <h2>Available learning brands <span>{filteredBrands.length}</span></h2>
+        <div className="signin-portal__brand-search">
+          <Search size={19} aria-hidden="true" />
+          <input aria-label="Search brands" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search brands…" />
+          {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear brand search">×</button>}
+        </div>
+      </div>
       {!filteredBrands.length ? (
         <div className="signin-portal__empty-brands" role="status">No brands match “{query}”.</div>
       ) : null}
@@ -397,7 +399,7 @@ export function SignInPortalPage() {
     ];
     return (
       <main className="signin-portal signin-portal--roles">
-        <SignInHeader brand={brand} />
+        <SignInHeader brand={brand} step="Role" />
         <section className="signin-portal__role-content">
           <aside className="signin-portal__role-intro">
             <button type="button" className="signin-portal__back" onClick={() => navigateWithState("/auth/sign-in")}>
@@ -464,7 +466,7 @@ export function SignInPortalPage() {
     <main className="signin-portal signin-portal--brands">
 
       {/* Top Navigation Bar */}
-      <SignInHeader />
+      <SignInHeader step="Brand" />
 
       {/* Hero & Brand Carousel Section */}
       <section className="signin-portal__content signin-portal__content--brands">
@@ -474,7 +476,7 @@ export function SignInPortalPage() {
             <span>Welcome Back</span>
           </div>
           <h1 className="signin-portal__hero-title">
-            Choose your<br />
+            Choose your <br />
             <span className="signin-portal__hero-accent">learning</span> brand
           </h1>
           <p className="signin-portal__intro">
@@ -491,12 +493,14 @@ export function SignInPortalPage() {
           </div>
         )}
 
-        <BrandCarousel
-          brands={catalog.brands}
-          loading={catalog.loading}
-          onSelect={(item) => navigateWithState(`/auth/sign-in/${encodeURIComponent(item.code)}`)}
-          onRetry={catalog.refresh}
-        />
+        <div className="signin-portal__catalog">
+          <BrandCarousel
+            brands={catalog.brands}
+            loading={catalog.loading}
+            onSelect={(item) => navigateWithState(`/auth/sign-in/${encodeURIComponent(item.code)}`)}
+            onRetry={catalog.refresh}
+          />
+        </div>
 
         {catalog.loading && <p className="signin-portal__loading-note" role="status">Checking available brands…</p>}
 

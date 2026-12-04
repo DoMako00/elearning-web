@@ -516,7 +516,7 @@
   display: grid;
   grid-template-columns: minmax(0, .88fr) minmax(0, 1fr);
   width: min(calc(100% - 48px), 1020px);
-  min-height: 0;
+  min-height: clamp(390px, 48vh, 520px);
   margin: auto;
   flex: 0 0 auto;
   border: 1px solid #d8e1d8;
@@ -536,10 +536,11 @@
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto 1fr auto;
   align-items: end;
+  align-content: stretch;
   gap: 14px;
   padding: clamp(24px, 3.5vw, 44px);
   color: #fff;
-  background: linear-gradient(0deg, rgb(8 29 21 / 97%), rgb(12 33 26 / 54%) 67%, rgb(10 30 23 / 79%)),
+  background: linear-gradient(0deg, rgb(8 29 21 / 96%) 3%, rgb(12 33 26 / 40%) 58%, rgb(10 30 23 / 48%)),
     url("../../../Assets/logins/reading-room.jpg") 83% center / cover;
   background-color: #183b2c;
 }
@@ -550,19 +551,29 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  color: #d0efda;
-  background: #30684f;
-  border-radius: 12px;
+  align-self: start;
+  color: #f2efce;
+  background: #234637;
+  border: 1px solid rgb(255 255 255 / 32%);
+  border-radius: 50%;
 }
 .signin-credentials-symbol svg { width: 22px; height: 22px; }
 .signin-portal--credentials .signin-selected-brand {
   grid-area: 1 / 1;
   margin: 0;
   width: fit-content;
-  padding: 6px 0;
-  color: #d4eddf;
+  align-self: start;
+  min-height: 36px;
+  max-width: 100%;
+  border: 1px solid rgb(255 255 255 / 32%);
+  border-radius: 99px;
+  padding: 7px 14px;
+  background: #234637;
+  color: #f1f6ec;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
-.signin-portal--credentials .signin-selected-brand:hover { color: #fff; }
+.signin-portal--credentials .signin-selected-brand:hover { background: #315a45; color: #fff; }
 .signin-portal--credentials .signin-title,
 .signin-portal--credentials .signin-subtitle {
   grid-column: 1 / -1;
@@ -573,6 +584,14 @@
   color: #fff;
   font: 500 clamp(34px, 4vw, 52px)/1.04 Georgia, serif;
   letter-spacing: -.045em;
+}
+.signin-portal--credentials .signin-title::before {
+  display: block;
+  width: 40px;
+  height: 3px;
+  margin-bottom: 14px;
+  background: #dcbf83;
+  content: "";
 }
 .signin-portal--credentials .signin-title span { color: #b8eac5; }
 .signin-portal--credentials .signin-subtitle { color: #dcece3; font-size: 15px; overflow-wrap: anywhere; }
@@ -593,8 +612,18 @@
   background: #f6faf7;
   padding: 4px;
 }
-.signin-portal--credentials .signin-role-tabs button { flex: 1; min-height: 42px; font-size: 13px; padding: 0 10px; border-radius: 10px; }
-.signin-portal--credentials .signin-role-tabs button[aria-selected="true"] { background: #fff; box-shadow: 0 2px 8px rgb(15 63 34 / 9%); }
+.signin-portal--credentials .signin-role-tabs button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  font-size: 13px;
+  padding: 0 8px;
+  border-radius: 10px;
+}
+.signin-portal--credentials .signin-role-tabs button[aria-selected="true"] { background: #28573e; color: #fff; box-shadow: 0 2px 6px rgb(15 63 34 / 12%); }
 .signin-portal--credentials .signin-role-tabs button[aria-selected="true"]::after { display: none; }
 
 .signin-portal--credentials .signin-form {
@@ -607,23 +636,55 @@
   font-weight: 700;
 }
 
-.signin-portal--credentials .signin-input-wrapper,
-.signin-portal--credentials .signin-input:not(.signin-input-wrapper .signin-input) {
+.signin-portal--credentials .signin-input-wrapper {
+  min-height: 52px;
+  border-color: #cddcd2;
   border-radius: 12px;
+  background: #fbfcfa;
 }
-.signin-portal--credentials .signin-form-col > .signin-form .signin-field-group > .signin-input { width: 100%; min-height: 54px; border: 1px solid #d8e2e6; border-radius: 13px; background: linear-gradient(180deg, #fff, #f9fbfc); padding: 0 16px; color: #132c32; box-shadow: inset 0 1px 2px rgb(17 45 51 / 3%); }
-.signin-portal--credentials .signin-input-wrapper { min-height: 54px; border-color: #d8e2e6; background: linear-gradient(180deg, #fff, #f9fbfc); }
+.signin-portal--credentials .signin-input-icon {
+  box-sizing: content-box;
+  width: 18px;
+  height: 18px;
+  margin-inline: 10px;
+  padding: 6px;
+  border-radius: 7px;
+  background: #eaf1e8;
+  color: #40664e;
+}
+.signin-portal--credentials .signin-input { min-width: 0; }
 
-.signin-portal--credentials .signin-field-group > input:focus-visible,
 .signin-portal--credentials .signin-input-wrapper:focus-within {
   outline: 2px solid #23845b;
   outline-offset: 2px;
 }
 
-.signin-portal--credentials .signin-input-wrapper.has-error,
-.signin-portal--credentials .signin-form-col .signin-field-group > input[aria-invalid="true"] {
+.signin-portal--credentials .signin-input-wrapper.has-error {
   border-color: #c44141;
   background: #fffafa;
+}
+
+.signin-portal--credentials .signin-utilities {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.signin-email-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f1f5ee;
+  color: #425b49;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.signin-email-note svg { width: 16px; height: 16px; flex: none; }
+.signin-submit-pending { display: inline-flex; align-items: center; gap: 8px; }
+@media (prefers-reduced-motion: no-preference) {
+  .signin-submit-pending svg { animation: signin-spinner 800ms linear infinite; }
+  @keyframes signin-spinner { to { transform: rotate(1turn); } }
 }
 
 .signin-portal--credentials .signin-submit-btn {
@@ -645,6 +706,9 @@
     align-self: center;
   }
   .signin-credentials-heading { padding: 20px 22px; gap: 10px; }
+  .signin-portal--credentials .signin-title::before { margin-bottom: 8px; }
+  .signin-portal--credentials .signin-input { font-size: 16px; }
+  .signin-portal--credentials .signin-input--otp { font-size: 22px; }
   .signin-credentials-symbol svg { width: 26px; height: 26px; }
   .signin-portal--credentials .signin-title { font-size: 31px; }
   .signin-portal--credentials .signin-subtitle { font-size: 13px; }

@@ -41,6 +41,51 @@
   gap: 12px;
   color: inherit;
   text-decoration: none;
+  min-width: 0;
+}
+
+.signin-portal__wordmark > span:last-child { min-width: 0; }
+.signin-portal__wordmark strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.signin-portal__brand-mark, .signin-portal__secure { flex: none; }
+.signin-steps {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.signin-steps li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #56655c;
+  font-size: 12px;
+  font-weight: 600;
+}
+.signin-steps li + li::before {
+  content: "";
+  width: clamp(12px, 2vw, 30px);
+  height: 1px;
+  background: #cbd8cc;
+  margin-inline: 6px;
+}
+.signin-steps__marker {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1px solid #c5d3c7;
+  background: #fff;
+  font-size: 11px;
+}
+.signin-steps [aria-current="step"] { color: #174d35; }
+.signin-steps [aria-current="step"] .signin-steps__marker { background: #225c40; border-color: #225c40; color: white; }
+@media (max-width: 700px) {
+  .signin-portal .signin-portal__topbar { flex-wrap: wrap; gap: 8px; }
+  .signin-portal__wordmark { max-width: 63%; }
+  .signin-steps { order: 1; width: 100%; padding-block-start: 6px; border-top: 1px solid #e4ebe2; }
+  .signin-steps li { font-size: 11px; }
 }
 
 .signin-portal__wordmark > span:last-child {
@@ -112,7 +157,7 @@
 }
 
 .signin-portal__content--brands {
-  width: min(calc(100% - 40px), 1160px);
+  width: min(calc(100% - 48px), 1280px);
   margin-block: auto;
   padding-block: clamp(24px, 5vh, 60px);
   display: flex;
@@ -126,29 +171,37 @@
   isolation: isolate;
   width: 100%;
   overflow: hidden;
-  margin-bottom: clamp(20px, 3vh, 32px);
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  min-height: clamp(260px, 39vh, 430px);
   padding: clamp(26px, 4vw, 58px);
-  border-radius: 24px;
+  border-radius: 24px 24px 0 0;
   text-align: start;
   background: linear-gradient(90deg, rgb(9 27 22 / 90%), rgb(16 35 27 / 66%) 48%, transparent 77%),
     url("../../../Assets/logins/reading-room.jpg") center 66% / cover;
   background-color: #163c2e;
 }
 .signin-portal__brand-hero .signin-portal__eyebrow-pill {
-  color: #d3f3df;
-  background: #245842;
-  border-color: #467a5d;
-  padding: 4px 12px;
-  margin-bottom: 12px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #f0dfb7;
+  font-size: 12px;
+  letter-spacing: .09em;
+  text-transform: uppercase;
 }
-.signin-portal__brand-hero .signin-portal__star-icon { color: #b7e2a4; }
+.signin-portal__brand-hero .signin-portal__star-icon { color: #dfc289; }
 .signin-portal__brand-hero .signin-portal__hero-title {
   text-align: start;
   color: #fff;
   font: 500 clamp(38px, 5vw, 72px)/1 Georgia, serif;
   letter-spacing: -.045em;
 }
-.signin-portal__brand-hero .signin-portal__hero-accent { color: #ade5ba; }
+.signin-portal__brand-hero .signin-portal__hero-accent { color: #c2e8c9; font-style: italic; }
 .signin-portal__brand-hero .signin-portal__intro {
   max-width: 63%;
   margin: 14px 0 0;
@@ -208,12 +261,12 @@
 }
 
 .signin-portal__brand-search {
-  width: min(100%, 430px);
+  width: min(100%, 320px);
   min-height: 48px;
   display: flex;
   align-items: center;
   gap: 11px;
-  margin: 0 0 22px;
+  margin: 0;
   border: 1px solid #cfe3d5;
   border-radius: 14px;
   background: rgba(255, 255, 255, 0.9);
@@ -222,6 +275,52 @@
   padding: 0 14px;
   text-align: left;
 }
+
+.signin-portal__catalog {
+  width: 100%;
+  padding: clamp(18px, 2.5vw, 34px);
+  border: 1px solid #d7e2d6;
+  border-top: 3px solid #b3c6ad;
+  border-radius: 0 0 24px 24px;
+  background: #fffefb;
+  box-shadow: 0 12px 30px rgb(23 46 32 / 6%);
+}
+
+.signin-portal__catalog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.signin-portal__catalog-toolbar h2 {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  color: #183328;
+  font: 500 clamp(22px, 2.4vw, 31px)/1.15 Georgia, serif;
+  letter-spacing: -.035em;
+  text-align: start;
+}
+.signin-portal__catalog-toolbar h2 span {
+  padding: 4px 9px;
+  border: 1px solid #d8e4d9;
+  border-radius: 999px;
+  background: #eef4ec;
+  color: #315b49;
+  font: 650 12px/1.2 Inter, sans-serif;
+  letter-spacing: 0;
+}
+
+.signin-portal--brands .signin-portal__catalog-notice {
+  align-self: stretch;
+  margin: 0;
+  border-radius: 0;
+}
+.signin-portal__catalog .signin-portal__empty-brands { margin-inline: auto; }
 
 .signin-portal__brand-search input {
   width: 100%;
@@ -297,7 +396,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(14px, 1.8vw, 24px);
-  width: min(100%, 1160px);
+  width: 100%;
   min-width: 0;
 }
 
@@ -326,9 +425,11 @@
 .signin-portal__brand-card {
   --mark-bg: #e4efe4;
   --mark-ink: #28553b;
-  border: 1px solid #d9e2d8;
-  background: #fff;
-  box-shadow: 0 4px 14px rgb(25 53 36 / 5%);
+  border: 1px solid color-mix(in srgb, var(--mark-ink) 22%, white);
+  background:
+    radial-gradient(ellipse at 110% 125%, transparent 40%, rgb(255 255 255 / 60%) 40.5%, transparent 41%),
+    linear-gradient(128deg, #fff 12%, var(--mark-bg));
+  box-shadow: inset 4px 0 var(--mark-bg), 0 3px 10px rgb(25 53 36 / 4%);
 }
 .signin-portal__brand-card.is-brand-elite { --mark-bg: #e5edf4; --mark-ink: #345775; }
 .signin-portal__brand-card.is-brand-nexus { --mark-bg: #efeaf5; --mark-ink: #634779; }
@@ -343,7 +444,8 @@
   z-index: 2;
   width: 68px;
   height: 68px;
-  border-radius: 18px;
+  border-radius: 7px 16px 16px 7px;
+  border-inline-start: 3px solid color-mix(in srgb, var(--mark-ink) 52%, var(--mark-bg));
   display: grid;
   place-items: center;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.05);
@@ -391,12 +493,25 @@
   height: 44px;
   border-radius: 50%;
   background: #ffffff;
-  color: #1a2e24;
+  color: var(--mark-ink);
   display: grid;
   place-items: center;
   box-shadow: 0 4px 14px rgba(10, 30, 20, 0.08);
   transition: transform 0.2s ease, color 0.2s ease, background 0.2s ease;
   flex-shrink: 0;
+}
+
+@media (min-width: 1024px) {
+  .signin-portal__brand-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "mark next" "copy copy";
+    gap: clamp(14px, 2vh, 23px);
+    padding: 20px 24px;
+  }
+  .signin-portal__brand-card-mark { grid-area: mark; width: 52px; height: 52px; }
+  .signin-portal__brand-card-mark img { width: 39px; height: 39px; }
+  .signin-portal__brand-card-next { grid-area: next; width: 36px; height: 36px; }
+  .signin-portal__brand-card-copy { grid-area: copy; }
 }
 
 .signin-portal__brand-card:hover .signin-portal__brand-card-next {
@@ -813,7 +928,7 @@
 
 @media (max-width: 900px) {
   .signin-portal__content--brands {
-    width: min(100% - 40px, 600px);
+    width: min(100% - 32px, 800px);
     padding-top: 24px;
   }
 
@@ -923,28 +1038,46 @@
   flex: 1;
   display: grid;
   grid-template-columns: minmax(270px, .85fr) minmax(0, 2fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
   align-items: center;
-  column-gap: clamp(38px, 4.2vw, 76px);
-  row-gap: 16px;
+  align-content: center;
+  column-gap: clamp(16px, 2vw, 32px);
+  row-gap: 24px;
   margin: 0 auto;
-  padding: 12px 0 18px;
+  padding: clamp(20px, 5vh, 55px) 0;
 }
 
 .signin-portal__role-intro {
-  align-self: center;
-  padding: 8px 0 20px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  border: 1px solid #204537;
+  border-radius: 22px;
+  padding: clamp(22px, 2.8vw, 42px);
+  background: radial-gradient(ellipse at 115% 120%, transparent 32%, rgb(163 207 174 / 11%) 32.4%, transparent 33%),
+    linear-gradient(145deg, #123b2f, #1a4938 65%, #365a43);
 }
 
 .signin-portal__role-intro .signin-portal__back {
   display: flex;
   width: fit-content;
   margin: 0 0 20px;
+  padding: 6px 0;
+  background: transparent;
+  border: 0;
+  color: #e1eee4;
+  box-shadow: none;
 }
 
 .signin-portal__role-intro .signin-portal__eyebrow-pill {
-  margin: 0 0 17px;
-  padding: 7px 13px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #dbd4aa;
+  box-shadow: none;
   font-size: 11px;
   letter-spacing: 0.07em;
 }
@@ -952,25 +1085,26 @@
 .signin-portal__role-intro h1 {
   max-width: 460px;
   margin: 0;
-  color: #111d29;
+  color: #fff;
+  font-family: Georgia, serif;
   font-size: clamp(36px, 3.8vw, 54px);
-  font-weight: 800;
-  line-height: 0.99;
-  letter-spacing: -0.065em;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -.04em;
 }
 
 .signin-portal__role-intro h1 span {
   display: block;
-  color: #079347;
+  color: #c2e9bd;
   font-size: 1.08em;
   overflow-wrap: anywhere;
-  letter-spacing: -0.075em;
+  letter-spacing: -.045em;
 }
 
 .signin-portal__role-intro > p {
   max-width: 390px;
   margin: 17px 0 25px;
-  color: #344255;
+  color: #d7e5db;
   font-size: clamp(16px, 1.45vw, 21px);
   font-weight: 550;
   line-height: 1.35;
@@ -980,7 +1114,9 @@
   display: grid;
   gap: 8px;
   margin: 0;
-  padding: 0;
+  width: 100%;
+  border-top: 1px solid rgb(206 229 203 / 25%);
+  padding: 16px 0 0;
   list-style: none;
 }
 
@@ -988,7 +1124,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #2e4052;
+  color: #f3f5e9;
   font-size: 14px;
   font-weight: 600;
 }
@@ -999,8 +1135,8 @@
   flex: 0 0 34px;
   padding: 8px;
   border-radius: 50%;
-  background: #ddf8e9;
-  color: #087744;
+  background: #375f47;
+  color: #d0e8c9;
 }
 
 .signin-portal__role-grid--showcase {
@@ -1146,6 +1282,29 @@
   align-items: center;
   gap: 12px 17px;
   padding: clamp(18px, 1.7vw, 26px);
+  background: radial-gradient(ellipse at 100% 0, var(--role-tint), transparent 65%), white;
+}
+.signin-portal__role-grid--showcase .is-instructor {
+  --role-tint: #e5edf6;
+  --role-ink: #335879;
+}
+.signin-portal__role-grid--showcase .is-admin {
+  --role-tint: #eee8f4;
+  --role-ink: #66517a;
+}
+.signin-portal__role-card:not(.is-student) .signin-portal__role-icon {
+  border-radius: 16px;
+  color: var(--role-ink);
+  background: var(--role-tint);
+  border: 1px solid rgb(46 62 66 / 9%);
+}
+.signin-portal__role-card:not(.is-student) .signin-portal__role-action {
+  justify-content: space-between;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  padding-top: 10px;
+  background: transparent;
+  color: var(--role-ink);
 }
 
 .signin-portal__role-card:not(.is-student) .signin-portal__role-copy strong {
@@ -1208,7 +1367,7 @@
   }
 
   .signin-portal__role-intro {
-    padding: 0;
+    padding: clamp(18px, 3vw, 30px);
   }
 
   .signin-portal__role-intro .signin-portal__back {
@@ -1336,16 +1495,31 @@
 
   .signin-portal__role-grid--showcase .signin-portal__role-card.is-student {
     grid-row: auto;
-    min-height: 370px;
-    padding: 18px 20px 21px;
+    grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    min-height: 208px;
+    gap: 8px 14px;
+    padding: 14px 14px 14px 0;
   }
-
-
-
-  .signin-portal__student-art { margin: -18px -20px 0; }
+  .signin-portal__student-art {
+    grid-column: 1;
+    grid-row: 1 / 4;
+    margin: -14px 0;
+  }
+  .signin-portal__popular-badge {
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+  .signin-portal__student-info { grid-column: 2; margin-block: auto; }
+  .signin-portal__role-grid--showcase .signin-portal__role-icon.is-student { display: none; }
+  .signin-portal__role-card.is-student .signin-portal__role-action { grid-column: 2; gap: 4px; font-size: 12px; }
 
   .signin-portal__role-grid--showcase .signin-portal__role-card:not(.is-student) {
-    min-height: 185px;
+    min-height: 134px;
   }
 
   .signin-portal__footnote--roles {
@@ -1359,6 +1533,9 @@
 }
 
 @media (max-width: 600px) {
+  .signin-portal__brand-hero { min-height: 220px; }
+  .signin-portal__catalog-toolbar { align-items: stretch; flex-direction: column; }
+  .signin-portal__brand-search { width: 100%; }
   .signin-portal__topbar {
     min-height: 64px;
     padding: 8px 16px;
@@ -1409,11 +1586,11 @@
 
   .signin-portal__brand-grid {
     grid-template-columns: minmax(0, 1fr);
-    width: min(100%, 460px);
+    width: 100%;
   }
 
   .signin-portal__brand-card {
-    min-height: 138px;
+    min-height: 90px;
     grid-template-columns: 48px minmax(0, 1fr) 36px;
     gap: 10px;
     padding: 16px 14px;
@@ -1442,6 +1619,15 @@
   .signin-portal__brand-card-copy small {
     font-size: 12px;
   }
+
+  .signin-portal__carousel-track .signin-portal__brand-card {
+    grid-template-columns: minmax(0, 1fr) 32px;
+    grid-template-areas: "mark next" "copy copy";
+    gap: 12px;
+  }
+  .signin-portal__carousel-track .signin-portal__brand-card-mark { grid-area: mark; }
+  .signin-portal__carousel-track .signin-portal__brand-card-next { grid-area: next; width: 32px; height: 32px; }
+  .signin-portal__carousel-track .signin-portal__brand-card-copy { grid-area: copy; }
 
 
 
