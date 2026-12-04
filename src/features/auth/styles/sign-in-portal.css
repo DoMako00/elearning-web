@@ -83,7 +83,7 @@
 .signin-steps [aria-current="step"] .signin-steps__marker { background: #225c40; border-color: #225c40; color: white; }
 @media (max-width: 700px) {
   .signin-portal .signin-portal__topbar { flex-wrap: wrap; gap: 8px; }
-  .signin-portal__wordmark { max-width: 63%; }
+  .signin-portal__wordmark { max-width: min(62%, 490px); }
   .signin-steps { order: 1; width: 100%; padding-block-start: 6px; border-top: 1px solid #e4ebe2; }
   .signin-steps li { font-size: 11px; }
 }
@@ -156,31 +156,33 @@
   padding: 38px 0 42px;
 }
 
+.signin-portal--brands {
+  --catalog-width: 1540px;
+  --catalog-gutter: clamp(16px, 4.5vw, 88px);
+  background: #10271e;
+}
 .signin-portal__content--brands {
-  width: min(calc(100% - 48px), 1280px);
-  margin-block: auto;
-  padding-block: clamp(24px, 5vh, 60px);
+  flex: 1;
+  width: 100%;
+  margin: 0;
+  padding: 0 var(--catalog-gutter) clamp(22px, 4vh, 46px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
+  background:
+    linear-gradient(0deg, #112a21 0%, rgb(15 33 25 / 72%) 26%, transparent 66%),
+    linear-gradient(90deg, rgb(6 24 19 / 92%), rgb(9 27 21 / 65%) 33%, transparent 75%),
+    url("../../../Assets/logins/reading-room.jpg") center 57% / cover;
 }
-
 .signin-portal__brand-hero {
-  position: relative;
-  isolation: isolate;
-  width: 100%;
-  overflow: hidden;
+  width: min(100%, var(--catalog-width));
+  flex: 1;
   display: grid;
   justify-items: start;
   align-content: center;
-  min-height: clamp(260px, 39vh, 430px);
-  padding: clamp(26px, 4vw, 58px);
-  border-radius: 24px 24px 0 0;
+  min-height: clamp(250px, 38vh, 500px);
+  padding: clamp(28px, 5vh, 64px) 0;
   text-align: start;
-  background: linear-gradient(90deg, rgb(9 27 22 / 90%), rgb(16 35 27 / 66%) 48%, transparent 77%),
-    url("../../../Assets/logins/reading-room.jpg") center 66% / cover;
-  background-color: #163c2e;
 }
 .signin-portal__brand-hero .signin-portal__eyebrow-pill {
   margin: 0 0 14px;
@@ -198,7 +200,7 @@
 .signin-portal__brand-hero .signin-portal__hero-title {
   text-align: start;
   color: #fff;
-  font: 500 clamp(38px, 5vw, 72px)/1 Georgia, serif;
+  font: 500 clamp(40px, 6.2vw, 96px)/1 Georgia, serif;
   letter-spacing: -.045em;
 }
 .signin-portal__brand-hero .signin-portal__hero-accent { color: #c2e8c9; font-style: italic; }
@@ -209,7 +211,10 @@
   color: #dcece1;
 }
 @media (max-width: 600px) {
-  .signin-portal__brand-hero { background-position: center, 65% center; background-image: linear-gradient(90deg, rgb(9 27 22 / 94%), rgb(9 27 22 / 64%)), url("../../../Assets/logins/reading-room.jpg"); }
+  .signin-portal__content--brands {
+    background: linear-gradient(105deg, rgb(8 27 21 / 89%), rgb(12 28 21 / 42%)),
+      url("../../../Assets/logins/reading-room.jpg") 66% top / auto 430px no-repeat, #152d23;
+  }
   .signin-portal__brand-hero .signin-portal__intro { max-width: none; font-size: 14px; }
 }
 
@@ -277,12 +282,11 @@
 }
 
 .signin-portal__catalog {
-  width: 100%;
+  width: min(100%, var(--catalog-width));
   padding: clamp(18px, 2.5vw, 34px);
   border: 1px solid #d7e2d6;
-  border-top: 3px solid #b3c6ad;
-  border-radius: 0 0 24px 24px;
-  background: #fffefb;
+  border-radius: 20px;
+  background: #fbfaf4;
   box-shadow: 0 12px 30px rgb(23 46 32 / 6%);
 }
 
@@ -316,9 +320,9 @@
 }
 
 .signin-portal--brands .signin-portal__catalog-notice {
-  align-self: stretch;
-  margin: 0;
-  border-radius: 0;
+  width: min(100%, var(--catalog-width));
+  margin: 0 0 10px;
+  border-radius: 12px;
 }
 .signin-portal__catalog .signin-portal__empty-brands { margin-inline: auto; }
 
@@ -345,9 +349,9 @@
 .signin-portal__carousel-panel { width: 100%; min-width: 0; }
 
 .signin-portal__brand-carousel {
-  width: min(100%, 1264px);
+  width: 100%;
   display: grid;
-  grid-template-columns: 50px minmax(0, 1160px) 50px;
+  grid-template-columns: 50px minmax(0, 1fr) 50px;
   align-items: center;
   justify-content: center;
   gap: clamp(12px, 2vw, 24px);
@@ -423,17 +427,35 @@
 }
 
 .signin-portal__brand-card {
-  --mark-bg: #e4efe4;
-  --mark-ink: #28553b;
-  border: 1px solid color-mix(in srgb, var(--mark-ink) 22%, white);
+  --cover: #1a4939;
+  --foil: #f4d5a0;
+  --mark-ink: #204c3c;
+  --mark-bg: #f4efdf;
+  isolation: isolate;
+  border: 1px solid color-mix(in srgb, var(--cover), black 12%);
   background:
-    radial-gradient(ellipse at 110% 125%, transparent 40%, rgb(255 255 255 / 60%) 40.5%, transparent 41%),
-    linear-gradient(128deg, #fff 12%, var(--mark-bg));
-  box-shadow: inset 4px 0 var(--mark-bg), 0 3px 10px rgb(25 53 36 / 4%);
+    linear-gradient(90deg, rgb(0 0 0 / 14%) 4px, transparent 6px 9px, rgb(255 255 255 / 16%) 10px, transparent 12px),
+    radial-gradient(ellipse at 95% 15%, rgb(255 255 255 / 13%), transparent 68%),
+    var(--cover);
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 12%), 0 5px 12px rgb(23 40 30 / 10%);
 }
-.signin-portal__brand-card.is-brand-elite { --mark-bg: #e5edf4; --mark-ink: #345775; }
-.signin-portal__brand-card.is-brand-nexus { --mark-bg: #efeaf5; --mark-ink: #634779; }
-.signin-portal__brand-card:hover { border-color: var(--mark-ink); }
+.signin-portal__brand-card.is-brand-elite { --cover: #294559; --foil: #e1d4a9; --mark-ink: #294559; }
+.signin-portal__brand-card.is-brand-nexus { --cover: #503d55; --foil: #eed2af; --mark-ink: #503d55; }
+.signin-portal__cover-art {
+  position: absolute;
+  inset: 8% 8% auto auto;
+  width: min(34%, 138px);
+  height: 66%;
+  color: var(--foil);
+  opacity: .48;
+  z-index: -1;
+  pointer-events: none;
+}
+.signin-portal--brands .signin-portal__brand-card-copy strong { color: #fffaf1; }
+.signin-portal--brands .signin-portal__brand-card-copy small { color: #eeeae0; }
+.signin-portal--brands .signin-portal__brand-card:focus-visible { outline-offset: -5px; outline-color: #f5d69c; }
+.signin-portal--brands .signin-portal__loading-note,
+.signin-portal--brands .signin-portal__footnote { color: #e7eee3; }
 .signin-portal__brand-initial { font: 500 2.25rem/1 Georgia, serif; }
 
 /* Card Icon Mark */
@@ -504,8 +526,10 @@
 @media (min-width: 1024px) {
   .signin-portal__brand-card {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "mark next" "copy copy";
-    gap: clamp(14px, 2vh, 23px);
+    grid-template-areas: "mark ." "copy next";
+    min-height: clamp(172px, 22vh, 235px);
+    align-content: space-between;
+    gap: 18px;
     padding: 20px 24px;
   }
   .signin-portal__brand-card-mark { grid-area: mark; width: 52px; height: 52px; }
@@ -927,10 +951,7 @@
    ────────────────────────────────────────────────────────────────── */
 
 @media (max-width: 900px) {
-  .signin-portal__content--brands {
-    width: min(100% - 32px, 800px);
-    padding-top: 24px;
-  }
+  .signin-portal__cover-art { opacity: .16; }
 
   /* Keep compact catalogs in a two-column grid on tablet widths. */
   .signin-portal__brand-grid {
@@ -1534,6 +1555,7 @@
 
 @media (max-width: 600px) {
   .signin-portal__brand-hero { min-height: 220px; }
+  .signin-portal__brand-card { border-radius: 14px; }
   .signin-portal__catalog-toolbar { align-items: stretch; flex-direction: column; }
   .signin-portal__brand-search { width: 100%; }
   .signin-portal__topbar {

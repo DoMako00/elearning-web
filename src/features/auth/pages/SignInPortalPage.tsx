@@ -5,14 +5,17 @@ import {
   BookOpen,
   ChevronLeft,
   ChevronRight,
+  Compass,
   GraduationCap,
   Info,
   Layers3,
+  Orbit,
   Pause,
   Play,
   Search,
   RefreshCw,
   ShieldCheck,
+  Sprout,
   UserRound,
 } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -23,6 +26,11 @@ import studySession from "../../../Assets/logins/study-session.jpg";
 import "../styles/sign-in-portal.css";
 
 type PortalRole = "student" | "instructor" | "admin";
+const coverIllustrations = new Map([
+  ["nexus", Orbit],
+  ["elite", Compass],
+  ["medway", Sprout],
+]);
 
 function usePublicBrands() {
   const [brands, setBrands] = useState<PublicBrand[]>(getFallbackPublicBrands());
@@ -71,6 +79,7 @@ function BrandCard({
       : code === "medway"
         ? "is-brand-medway"
         : "is-brand-default";
+  const CoverArt = coverIllustrations.get(code) ?? BookOpen;
 
   return (
     <button
@@ -78,6 +87,7 @@ function BrandCard({
       className={`signin-portal__brand-card ${themeClass}`}
       onClick={() => onSelect(brand)}
     >
+      <CoverArt className="signin-portal__cover-art" aria-hidden="true" strokeWidth={0.85} />
       <span className="signin-portal__brand-card-mark">
         {brand.logoUrl ? (
           <img src={brand.logoUrl} alt="" />
