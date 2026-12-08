@@ -1139,7 +1139,7 @@ export function StudentsPage() {
           </div>
         </Drawer>
       )}
-      {deletionTarget && <AccountDeletionDialog kind="student" profileId={deletionTarget} onCancel={() => setDeletionTarget(null)} onFinished={(_kind, status) => { setDeletionTarget(null); setDeletionRefresh(value => value + 1); setNotice(status === "completed" ? "Student identity deleted. Historical records remain anonymized." : "Student access is disabled. Identity cleanup is pending."); void reload(); }} />}
+      {deletionTarget && <AccountDeletionDialog kind="student" profileId={deletionTarget} onCancel={() => setDeletionTarget(null)} onFinished={(_kind, status, action) => { setDeletionTarget(null); setDeletionRefresh(value => value + 1); setNotice(action === "deactivated" ? "Google-linked Student account deactivated; its identity and history remain." : status === "completed" ? "Student identity deleted. Historical records remain anonymized." : "Student access is disabled. Identity cleanup is pending."); void reload(); }} />}
     </section>
   );
 }

@@ -9,16 +9,17 @@ import {
   type DeletionKind,
   type PendingAccountDeletion,
 } from "../api/adminAccountDeletionApi";
+import { setAdminStudentStatus } from "../api/adminStudentsApi";
 
 export function AccountDeletionDialog({ kind, profileId, onCancel, onFinished }: {
   kind: DeletionKind;
   profileId: string;
   onCancel: () => void;
-  onFinished: (kind: DeletionKind, status: "pending" | "completed") => void;
+  onFinished: (kind: DeletionKind, status: "pending" | "completed", action?: "deleted" | "deactivated") => void;
 }) {
   const [preview, setPreview] = useState<AccountDeletionPreview | null>(null);
   const [loading, setLoading] = useState(true);
-  const [email, setEmail] = useState("");
+  const [confirmation, setConfirmation] = useState("");
   const [reason, setReason] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -35,35 +36,61 @@ export function AccountDeletionDialog({ kind, profileId, onCancel, onFinished }:
   }, [kind, profileId]);
 
   const confirm = async () => {
-    if (!preview || !reason.trim() || email.trim().toLowerCase() !== preview.email.toLowerCase()) return;
+    if (!preview || !reason.trim()) return;
     setPending(true);
     setError("");
     try {
-      const result = await deleteAccountIdentity(kind, profileId, { confirmationEmail: email.trim(), reason: reason.trim() });
-      onFinished(kind, result.status);
+      if (kind === "student" && preview.action === "deactivate") {
+        const status = preview.accountStatus === "active" ? "suspended" : "disabled";
+        await setAdminStudentStatus(profileId, status, reason.trim());
+        onFinished(kind, "completed", "deactivated");
+        return;
+      }
+      const matchesConfirmation = kind === "student"
+        ? confirmation.trim().normalize("NFKC").toLocaleLowerCase() === preview.displayName.trim().normalize("NFKC").toLocaleLowerCase()
+        : confirmation.trim().toLowerCase() === (preview.email ?? "").toLowerCase();
+      if (!matchesConfirmation) return;
+      const result = await deleteAccountIdentity(kind, profileId, {
+        ...(kind === "student" ? { confirmationName: confirmation.trim() } : { confirmationEmail: confirmation.trim() }),
+        reason: reason.trim(),
+      });
+      onFinished(kind, result.status, "deleted");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The account deletion could not be started.");
+      setError(cause instanceof Error ? cause.message : "The account action could not be completed.");
     } finally { setPending(false); }
   };
 
+  const gmailLinkedStudent = kind === "student" && preview?.action === "deactivate";
+  const studentNameConfirmationMatches = Boolean(preview && confirmation.trim().normalize("NFKC").toLocaleLowerCase() === preview.displayName.trim().normalize("NFKC").toLocaleLowerCase());
+  const adminEmailConfirmationMatches = Boolean(preview?.email && confirmation.trim().toLowerCase() === preview.email.toLowerCase());
+  const deactivationAlreadyInEffect = gmailLinkedStudent && preview?.accountStatus !== "active" && preview?.accountStatus !== "pending";
+  const actionDisabled = !preview || loading || pending || !reason.trim() || (gmailLinkedStudent ? deactivationAlreadyInEffect : kind === "student" ? !studentNameConfirmationMatches : !adminEmailConfirmationMatches);
+  const title = gmailLinkedStudent ? "Deactivate Gmail-linked account?" : "Delete account identity?";
+
   return <div className="admin-v2__overlay admin-v2__overlay--center">
     <section className="admin-v2__confirm admin-v2__account-deletion-dialog" role="alertdialog" aria-modal="true" aria-labelledby="admin-v2-delete-account-title">
-      <h2 id="admin-v2-delete-account-title">Delete account identity?</h2>
+      <h2 id="admin-v2-delete-account-title">{title}</h2>
       {loading && <p role="status">Loading the account and affected Brand records…</p>}
       {error && <p role="alert" className="admin-v2__inline-notice">{error}</p>}
       {preview && <>
-        <p>This permanently removes the sign-in identity and direct contact details for <strong>{preview.displayName}</strong>. {kind === "student" ? `${preview.affectedProfileCount} Student profile${preview.affectedProfileCount === 1 ? "" : "s"} across every Brand will be anonymized; learning, payment, subscription and audit history stays under internal IDs.` : "The Admin sign-in will be removed and its profile retained as an internal tombstone."}</p>
+        <p>{gmailLinkedStudent
+          ? <>This account is linked to Google. It will only be deactivated; its sign-in identity, profile, and history will remain. <strong>{preview.displayName}</strong></>
+          : kind === "student"
+            ? <>This permanently removes the sign-in identity and direct contact details for <strong>{preview.displayName}</strong>. {preview.affectedProfileCount} Student profile{preview.affectedProfileCount === 1 ? "" : "s"} across every Brand will be anonymized; learning, payment, subscription and audit history stays under internal IDs.</>
+            : <>The Admin sign-in for <strong>{preview.displayName}</strong> will be removed and its profile retained as an internal tombstone.</>}</p>
         <dl className="admin-v2__account-deletion-details">
-          <div><dt>Account email</dt><dd>{preview.email}</dd></div>
+          {kind === "admin" && <div><dt>Account email</dt><dd>{preview.email}</dd></div>}
           <div><dt>Brands affected</dt><dd>{preview.brandCodes.length ? preview.brandCodes.map((code) => code.toUpperCase()).join(", ") : "No direct Brand assignment"}</dd></div>
           {kind === "student" && <div><dt>Student profiles</dt><dd>{preview.affectedProfileCount}</dd></div>}
         </dl>
-        <label className="admin-v2__field"><span>Type the account email to confirm</span><input type="email" autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} disabled={pending} /></label>
-        <label className="admin-v2__field"><span>Reason for deletion</span><textarea maxLength={500} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} disabled={pending} /></label>
+        {kind === "student" && preview.action === "delete" && <label className="admin-v2__field"><span>Type the account name to confirm</span><input autoComplete="off" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={pending} /></label>}
+        {kind === "admin" && <label className="admin-v2__field"><span>Type the account email to confirm</span><input type="email" autoComplete="off" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={pending} /></label>}
+        {deactivationAlreadyInEffect && <p role="status">This account is already {preview.accountStatus}. No further change is needed.</p>}
+        <label className="admin-v2__field"><span>{gmailLinkedStudent ? "Reason for deactivation" : "Reason for deletion"}</span><textarea maxLength={500} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} disabled={pending} /></label>
       </>}
       <div>
         <button type="button" className="admin-v2__button" onClick={onCancel} disabled={pending}>Keep account</button>
-        <button type="button" className="admin-v2__button is-danger" onClick={() => void confirm()} disabled={!preview || loading || pending || !reason.trim() || email.trim().toLowerCase() !== preview.email.toLowerCase()}>{pending ? "Submitting…" : "Delete identity"}</button>
+        <button type="button" className="admin-v2__button is-danger" onClick={() => void confirm()} disabled={actionDisabled}>{pending ? "Submitting…" : gmailLinkedStudent ? "Deactivate account" : "Delete identity"}</button>
       </div>
     </section>
   </div>;

@@ -16,7 +16,10 @@ export interface AccountDeletionPreview {
   targetKind: DeletionKind;
   targetProfileId: string;
   displayName: string;
-  email: string;
+  email: string | null;
+  action: "delete" | "deactivate";
+  gmailLinked: boolean;
+  accountStatus: "pending" | "active" | "suspended" | "disabled";
   brandCodes: string[];
   affectedProfileCount: number;
 }
@@ -48,7 +51,7 @@ export async function getAccountDeletionPreview(kind: DeletionKind, profileId: s
   return unwrap<AccountDeletionPreview>(api.getJson(path));
 }
 
-export async function deleteAccountIdentity(kind: DeletionKind, profileId: string, input: { confirmationEmail: string; reason: string }): Promise<AccountDeletionResult> {
+export async function deleteAccountIdentity(kind: DeletionKind, profileId: string, input: { confirmationEmail?: string; confirmationName?: string; reason: string }): Promise<AccountDeletionResult> {
   const api = await requireApiClient();
   const path = kind === "student"
     ? `/v1/admin/students/${encodeURIComponent(profileId)}`
