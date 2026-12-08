@@ -1,30 +1,24 @@
 import { StudentPanelSkeleton } from "../../../features/student/components/StudentFeedback";
 import React, { useState, useRef, useEffect } from "react";
 import {
-  Video,
-  Phone,
-  MoreVertical,
-  Paperclip,
+  Info,
   Smile,
   Send,
-  X,
-  FileText,
   ChevronLeft,
 } from "lucide-react";
-import type { Conversation, Message, Attachment } from "../../../types/chat";
+import type { Conversation, Message } from "../../../types/chat";
 import { MessageBubble } from "./MessageBubble";
 
 interface ChatWindowProps {
   conversation: Conversation;
   messages: Message[];
   currentUserId: string;
-  onSendMessage: (text: string, attachments?: Attachment[]) => void;
+  onSendMessage: (text: string) => void;
   onUserTyping?: () => void;
   activeTypers: string[];
   onRetryMessage?: (messageId: string) => void;
-  onVideoCall?: () => void;
-  onAudioCall?: () => void;
-  onMoreActions?: () => void;
+  onToggleContext?: () => void;
+  onRetryLoad?: () => void;
   onBack?: () => void;
   isLoading?: boolean;
   hasError?: boolean;
@@ -39,18 +33,15 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   onUserTyping,
   activeTypers,
   onRetryMessage,
-  onVideoCall,
-  onAudioCall,
-  onMoreActions,
+  onToggleContext,
+  onRetryLoad,
   onBack,
   isLoading = false,
   hasError = false,
   isSending = false,
 }) => {
   const [inputText, setInputText] = useState("");
-  const [pendingAttachments, setPendingAttachments] = useState<Attachment[]>([]);
   const [isEmojiPickerOpen, setIsEmojiPickerOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -60,11 +51,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   }, [messages, activeTypers]);
 
   const handleSend = () => {
-    if (!inputText.trim() && pendingAttachments.length === 0) return;
+    if (!inputText.trim()) return;
 
-    onSendMessage(inputText, pendingAttachments.length > 0 ? pendingAttachments : undefined);
+    onSendMessage(inputText);
     setInputText("");
-    setPendingAttachments([]);
     setIsEmojiPickerOpen(false);
     inputRef.current?.focus();
   };
@@ -79,31 +69,6 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInputText(e.target.value);
     onUserTyping?.();
-  };
-
-  const handleFileAttach = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    const newAtts: Attachment[] = Array.from(files).map((file, idx) => {
-      const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-      const sizeStr = Number(sizeMb) > 0.1 ? `${sizeMb} MB` : `${Math.round(file.size / 1024)} KB`;
-      return {
-        id: `upload-${Date.now()}-${idx}`,
-        name: file.name,
-        size: sizeStr,
-        type: file.name.endsWith(".pdf") ? "pdf" : "doc",
-        url: URL.createObjectURL(file),
-        uploadedAt: new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "numeric", hour12: true }).format(new Date()),
-      };
-    });
-
-    setPendingAttachments((prev) => [...prev, ...newAtts]);
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const removePendingAttachment = (id: string) => {
-    setPendingAttachments((prev) => prev.filter((a) => a.id !== id));
   };
 
   const addEmoji = (emoji: string) => {
@@ -163,42 +128,21 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               )}
             </div>
             <p className="text-[11.5px] text-[#64748b] truncate">
-              {conversation.recipient.role || "Instructor"} •{" "}
-              <span className={conversation.isOnline ? "text-[#20a862] font-medium" : "text-[#94a3b8]"}>
-                {conversation.isOnline ? "Online" : "Offline"}
-              </span>
+              {conversation.type === "support" ? "Support conversation" : conversation.type === "group" ? "Group conversation" : "Student conversation"}
             </p>
           </div>
         </div>
 
-        {/* Action icons */}
+        {/* Conversation details are available on demand; unsupported call and file actions stay hidden. */}
         <div className="flex items-center gap-1 text-[#64748b]">
           <button
             type="button"
-            onClick={onVideoCall}
-            className="p-2 rounded-xl hover:bg-[#f1f5f3] hover:text-[#20a862] transition-colors"
-            title="Start video call"
-            aria-label="Start video call"
+            onClick={onToggleContext}
+            className="grid h-9 w-9 place-items-center rounded-lg hover:bg-[#f1f5f3] hover:text-[#20a862] transition-colors"
+            title="Conversation details"
+            aria-label="Conversation details"
           >
-            <Video className="w-4.5 h-4.5" />
-          </button>
-          <button
-            type="button"
-            onClick={onAudioCall}
-            className="p-2 rounded-xl hover:bg-[#f1f5f3] hover:text-[#20a862] transition-colors"
-            title="Start audio call"
-            aria-label="Start audio call"
-          >
-            <Phone className="w-4.5 h-4.5" />
-          </button>
-          <button
-            type="button"
-            onClick={onMoreActions}
-            className="p-2 rounded-xl hover:bg-[#f1f5f3] hover:text-[#20a862] transition-colors"
-            title="More options"
-            aria-label="More options"
-          >
-            <MoreVertical className="w-4.5 h-4.5" />
+            <Info className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -209,7 +153,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         {messages.length > 0 && <div className="flex items-center justify-center my-2"><span className="px-3 py-1 rounded-full bg-slate-100 text-[#64748b] text-[11px] font-medium tracking-wide">Conversation history</span></div>}
 
         {isLoading && <StudentPanelSkeleton label="Loading messages" rows={3} />}
-        {hasError && <p role="alert" className="py-8 text-center text-xs text-rose-600">Messages could not be loaded. Retry by reopening the conversation.</p>}
+        {hasError && <div role="alert" className="py-8 text-center text-xs text-rose-600"><p>Messages could not be loaded.</p>{onRetryLoad ? <button type="button" onClick={onRetryLoad} className="mt-2 font-semibold underline underline-offset-2">Try again</button> : null}</div>}
         {!isLoading && !hasError && messages.length === 0 && <p className="py-8 text-center text-xs text-slate-400">No messages yet. Send the first message to begin.</p>}
 
         {/* Feed List */}
@@ -242,49 +186,9 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Pending Attachments Staging Strip */}
-      {pendingAttachments.length > 0 && (
-        <div className="px-5 py-2 bg-[#f0f9f4] border-t border-[#d2ecd9] flex items-center gap-2 overflow-x-auto">
-          {pendingAttachments.map((att) => (
-            <div
-              key={att.id}
-              className="flex items-center gap-2 px-3 py-1 rounded-xl bg-white border border-[#20a862]/30 text-xs shadow-2xs"
-            >
-              <FileText className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="truncate max-w-35 font-medium">{att.name}</span>
-              <button
-                type="button"
-                onClick={() => removePendingAttachment(att.id)}
-                className="text-slate-400 hover:text-red-500"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
       {/* 3. Input Toolbar */}
       <div className="p-4 bg-white border-t border-[#e8ecef] shrink-0">
         <div className="flex items-center gap-2 bg-[#f8faf9] border border-[#e5ebe7] rounded-2xl px-3 py-2 focus-within:border-[#20a862] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#20a862]/10 transition-all">
-          {/* Attachment Clip */}
-          <button
-            type="button"
-            disabled
-            className="p-1.5 rounded-xl text-[#64748b] opacity-45 cursor-not-allowed"
-            title="File attachments are not supported by the current messaging API"
-            aria-label="Attach diagram or document"
-          >
-            <Paperclip className="w-4.5 h-4.5 -rotate-45" />
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={handleFileAttach}
-          />
-
           {/* Text Input */}
           <input
             ref={inputRef}

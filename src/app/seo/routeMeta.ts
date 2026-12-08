@@ -23,7 +23,7 @@ const studentTitles: Array<[RegExp, string]> = [
   [/^\/assessments$/, "Exams & quizzes"],
   [/^\/assessments\/[^/]+$/, "Assessment"],
   [/^\/messages$/, "Messages"],
-  [/^\/community$/, "Community"],
+  [/^\/community(?:\/.*)?$/, "Messages"],
   [/^\/help$/, "Help center"],
   [/^\/settings$/, "Settings"],
   [/^\/notifications$/, "Notifications"],

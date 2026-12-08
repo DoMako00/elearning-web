@@ -39,7 +39,6 @@ export { ExplorePage } from "./pages/ExplorePage";
 export { CalendarPage } from "./pages/CalendarPage";
 export { AssignmentsPage } from "./pages/AssignmentsPage";
 export { MessagesPage } from "./pages/MessagesPage";
-export { CommunityPage } from "./pages/CommunityPage";
 export { HelpCenterPage } from "./pages/HelpCenterPage";
 export { SettingsPage } from "./pages/SettingsPage";
 export { ProfilePage } from "./pages/ProfilePage";

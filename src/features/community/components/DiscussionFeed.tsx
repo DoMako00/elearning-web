@@ -21,7 +21,9 @@ interface DiscussionFeedProps {
   onLikePost?: (postId: string) => void;
   isLoading?: boolean;
   errorMessage?: string | null;
+  onRetry?: () => void;
   showHeading?: boolean;
+  showEmptyIllustration?: boolean;
   onStartDiscussion?: () => void;
   emptyTitle?: string;
   emptyDescription?: string;
@@ -33,7 +35,9 @@ export function DiscussionFeed({
   onPostClick,
   isLoading = false,
   errorMessage = null,
+  onRetry,
   showHeading = true,
+  showEmptyIllustration = true,
   onStartDiscussion,
   emptyTitle = "No discussions in this view yet.",
   emptyDescription = "Start a discussion to share a question or idea with your course community.",
@@ -144,9 +148,14 @@ export function DiscussionFeed({
 
       {/* Scrollable Threads List */}
       <div className="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-2 scrollbar-thin scrollbar-thumb-slate-200 hover:scrollbar-thumb-slate-300">
-        {errorMessage ? <p role="alert" className="rounded-xl border border-rose-100 bg-rose-50 p-4 text-xs text-rose-700">{errorMessage}</p> : isLoading ? <StudentPanelSkeleton label="Loading discussions" rows={3} /> : discussions.length === 0 ? (
-          <div className="community-empty-state" role="status">
-            <img src="/assets/community/discussion-empty-state.png" alt="" />
+        {errorMessage ? (
+          <div role="alert" className="rounded-xl border border-rose-100 bg-rose-50 p-4 text-xs text-rose-700">
+            <p>{errorMessage}</p>
+            {onRetry ? <button type="button" onClick={onRetry} className="mt-2 font-semibold underline underline-offset-2">Try again</button> : null}
+          </div>
+        ) : isLoading ? <StudentPanelSkeleton label="Loading discussions" rows={3} /> : discussions.length === 0 ? (
+          <div className={`community-empty-state${showEmptyIllustration ? "" : " community-empty-state--compact"}`} role="status">
+            {showEmptyIllustration ? <img src="/assets/community/discussion-empty-state.png" alt="" /> : null}
             <h3>{emptyTitle}</h3>
             <p>{emptyDescription}</p>
             {showEmptyAction && onStartDiscussion ? (
@@ -160,6 +169,14 @@ export function DiscussionFeed({
           <article
             key={post.id}
             onClick={() => onPostClick?.(post)}
+            role={onPostClick ? "button" : undefined}
+            tabIndex={onPostClick ? 0 : undefined}
+            onKeyDown={onPostClick ? (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onPostClick(post);
+              }
+            } : undefined}
             className={`flex items-center justify-between gap-2.5 p-2.5 sm:p-3 rounded-xl border bg-white shadow-2xs hover:shadow-xs hover:border-emerald-300 transition-all cursor-pointer group shrink-0 ${
               post.isOptimistic
                 ? "border-emerald-400 bg-emerald-50/20 animate-in fade-in slide-in-from-top-2 duration-300"

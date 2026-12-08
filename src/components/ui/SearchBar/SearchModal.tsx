@@ -90,7 +90,7 @@ async function loadSearchItems(scope: StudentScope, signal: AbortSignal): Promis
       category: "community",
       title: post.title?.trim() || post.body.slice(0, 88).trim(),
       subtitle: `${post.categoryKey} · ${post.commentCount} ${post.commentCount === 1 ? "reply" : "replies"}`,
-      route: "/community",
+      route: "/messages?section=communities",
       badge: "Discussion",
     });
   }

@@ -61,6 +61,7 @@ export function mapCommunityPost(post: StudentCommunityPostDto, replies?: Studen
     timestamp: new Date(post.createdAt).getTime(),
     repliesCount: post.commentCount,
     upvotesCount: post.reactionCount,
+    reacted: post.reacted,
     replies: replies?.map(mapCommunityComment),
   };
 }

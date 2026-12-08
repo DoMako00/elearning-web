@@ -15,6 +15,9 @@ interface DiscussionDetailModalProps {
   onLike: (postId: string) => void;
   onAddReply: (postId: string, content: string) => void;
   isLoadingReplies?: boolean;
+  repliesError?: string | null;
+  onRetryReplies?: () => void;
+  isSubmittingReply?: boolean;
 }
 
 export function DiscussionDetailModal({
@@ -24,6 +27,9 @@ export function DiscussionDetailModal({
   onLike,
   onAddReply,
   isLoadingReplies = false,
+  repliesError = null,
+  onRetryReplies,
+  isSubmittingReply = false,
 }: DiscussionDetailModalProps) {
   const [replyText, setReplyText] = useState("");
   const repliesEndRef = useRef<HTMLDivElement>(null);
@@ -59,8 +65,8 @@ export function DiscussionDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/45 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[85vh] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/45 backdrop-blur-xs animate-in fade-in duration-150" role="presentation">
+      <div className="w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 flex flex-col max-h-[85vh] overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="community-discussion-title">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 bg-slate-50/50">
           <div className="flex items-center gap-2">
@@ -72,13 +78,14 @@ export function DiscussionDetailModal({
               {post.category.label}
             </span>
             <span className="text-[11px] font-medium px-2 py-0.5 rounded-md border text-slate-600 bg-slate-50 border-slate-200/60">
-              Saved discussion
+              Discussion
             </span>
           </div>
 
           <button
             type="button"
             onClick={onClose}
+            aria-label="Close discussion"
             className="size-8 grid place-items-center rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition-colors"
           >
             <X className="size-4" />
@@ -105,7 +112,9 @@ export function DiscussionDetailModal({
             <button
               type="button"
               onClick={() => onLike(post.id)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50 text-slate-600 hover:text-emerald-700 transition-all text-xs font-semibold shadow-2xs"
+              aria-label={post.reacted ? "Remove reaction" : "Like discussion"}
+              aria-pressed={Boolean(post.reacted)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border transition-all text-xs font-semibold shadow-2xs ${post.reacted ? "border-emerald-300 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"}`}
             >
               <ThumbsUp className="size-3.5" />
               <span>{post.upvotesCount || 0}</span>
@@ -114,7 +123,7 @@ export function DiscussionDetailModal({
 
           {/* Post Title & Content */}
           <div className="flex flex-col gap-2">
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+            <h3 id="community-discussion-title" className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
               {post.title}
             </h3>
             {post.content && (
@@ -139,7 +148,12 @@ export function DiscussionDetailModal({
               <span>Discussion Replies ({post.replies?.length || 0})</span>
             </h5>
 
-            {isLoadingReplies ? (
+            {repliesError ? (
+              <div role="alert" className="py-4 px-3 text-xs text-rose-700 bg-rose-50 rounded-xl border border-rose-100">
+                <p>{repliesError}</p>
+                {onRetryReplies ? <button type="button" onClick={onRetryReplies} className="mt-2 font-semibold underline underline-offset-2">Try again</button> : null}
+              </div>
+            ) : isLoadingReplies ? (
               <div role="status" className="py-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">Loading saved replies…</div>
             ) : (!post.replies || post.replies.length === 0) ? (
               <div className="py-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">
@@ -188,16 +202,17 @@ export function DiscussionDetailModal({
             type="text"
             value={replyText}
             onChange={(e) => setReplyText(e.target.value)}
-            placeholder="Write a live response to this discussion..."
+          aria-label="Write a reply"
+          placeholder="Write a reply..."
             className="flex-1 h-10 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
           />
           <button
             type="submit"
-            disabled={!replyText.trim()}
+            disabled={!replyText.trim() || isSubmittingReply}
             className="h-10 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-xs"
           >
             <Send className="size-3.5" />
-            <span>Send</span>
+            <span>{isSubmittingReply ? "Sending…" : "Send"}</span>
           </button>
         </form>
       </div>

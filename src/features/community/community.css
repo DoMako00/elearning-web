@@ -501,6 +501,31 @@
   font-size: 12px;
 }
 
+/* The unified Messages workspace can be narrower than the former full-page community layout. */
+.community-toolbar--unified > .community-toolbar__controls {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.community-toolbar--unified > .community-toolbar__controls > .relative.flex-1 {
+  flex-basis: 180px;
+  min-width: min(100%, 180px);
+}
+
+.community-toolbar--unified .community-toolbar__filters {
+  overflow: visible;
+  flex-wrap: wrap;
+}
+
+.community-empty-state--compact {
+  min-height: 160px;
+}
+
+.community-empty-state--compact img {
+  display: none;
+}
+
 .community-discussions-panel__feed {
   display: flex;
   flex: 1 1 auto;
@@ -887,6 +912,10 @@
   .community-toolbar > div:first-child {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
+  }
+
+  .community-toolbar--unified > .community-toolbar__controls {
+    display: flex !important;
   }
 
   .community-toolbar__heading {

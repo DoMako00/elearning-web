@@ -1,8 +1,9 @@
 import { lazy, Suspense } from "react";
-import { Navigate, type RouteObject } from "react-router-dom";
+import { Navigate, useLocation, type RouteObject } from "react-router-dom";
 import { RouteErrorBoundary } from "../../components/layout/RouteErrorBoundary";
 import { RouteLoadingFallback } from "../../components/layout/RouteLoadingFallback";
 import { RequireStudentAuth } from "./RequireStudentAuth";
+import { legacyCommunityRedirectTarget } from "./legacyCommunityRedirect";
 
 const StudentShell = lazy(() => import("./StudentShell"));
 
@@ -19,7 +20,6 @@ const AssessmentsPage = lazy(() => import("../../features/student/pages/Assessme
 const AssessmentDetailPage = lazy(() => import("../../features/student/pages/AssessmentDetailPage").then((m) => ({ default: m.AssessmentDetailPage })));
 const AssignmentDetailPage = lazy(() => import("../../components/ui/Assignments/AssignmentDetailPage").then((m) => ({ default: m.AssignmentDetailPage })));
 const MessagesPage = lazy(() => import("../../features/student/pages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
-const CommunityPage = lazy(() => import("../../features/student/pages/CommunityPage").then((m) => ({ default: m.CommunityPage })));
 const HelpCenterPage = lazy(() => import("../../features/student/pages/HelpCenterPage").then((m) => ({ default: m.HelpCenterPage })));
 const NotificationsPage = lazy(() => import("../../features/student/pages/NotificationsPage").then((m) => ({ default: m.NotificationsPage })));
 const SettingsPage = lazy(() => import("../../features/student/pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
@@ -32,6 +32,11 @@ function withSuspense(Component: React.ComponentType) {
       </Suspense>
     </RouteErrorBoundary>
   );
+}
+
+function LegacyCommunityRedirect() {
+  const location = useLocation();
+  return <Navigate to={legacyCommunityRedirectTarget(location)} replace />;
 }
 
 // Dev-only test pages — tree-shaken from production builds
@@ -74,7 +79,8 @@ export const studentRoutes: RouteObject[] = [
       { path: "assessments", element: withSuspense(AssessmentsPage) },
       { path: "assessments/:assessmentId", element: withSuspense(AssessmentDetailPage) },
       { path: "messages", element: withSuspense(MessagesPage) },
-      { path: "community", element: withSuspense(CommunityPage) },
+      { path: "community", element: <LegacyCommunityRedirect /> },
+      { path: "community/*", element: <LegacyCommunityRedirect /> },
       { path: "help", element: withSuspense(HelpCenterPage) },
       { path: "settings", element: withSuspense(SettingsPage) },
       { path: "notifications", element: withSuspense(NotificationsPage) },

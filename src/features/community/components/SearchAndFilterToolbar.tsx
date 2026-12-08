@@ -70,9 +70,9 @@ export function SearchAndFilterToolbar({
   ];
 
   return (
-    <div className="community-toolbar flex flex-col gap-3 w-full">
+    <div className="community-toolbar community-toolbar--unified flex flex-col gap-3 w-full">
       {/* Search Input and All Topics Dropdown Trigger */}
-      <div className="flex items-center gap-3 w-full">
+      <div className="community-toolbar__controls flex items-center gap-3 w-full">
         {heading ? <h2 className="community-toolbar__heading">{heading}</h2> : null}
         <div className="relative flex-1 min-w-0">
           <Search
@@ -137,7 +137,7 @@ export function SearchAndFilterToolbar({
       </div>
 
       {/* Horizontal Pill Filters + Quick Add button */}
-      <div className="community-toolbar__filters flex items-center gap-2 overflow-x-auto pb-0.5 scrollbar-none">
+      <div className="community-toolbar__filters flex flex-wrap items-center gap-2 pb-0.5">
         {categories.map((cat) => {
           const isSelected = selectedCategory === cat.id;
           const Icon = cat.icon;

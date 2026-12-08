@@ -8,7 +8,6 @@ import {
   CalendarSkeleton,
   AssignmentsSkeleton,
   MessagesSkeleton,
-  CommunitySkeleton,
   SettingsSkeleton,
   HelpCenterSkeleton,
   ProfileSkeleton,
@@ -229,13 +228,8 @@ export const RouteLoadingFallback: React.FC<RouteLoadingFallbackProps> = ({
     }
 
     // 10. Messages
-    if (pathname.startsWith("/messages")) {
+    if (pathname.startsWith("/messages") || pathname.startsWith("/community")) {
       return <MessagesSkeleton />;
-    }
-
-    // 11. Community
-    if (pathname.startsWith("/community")) {
-      return <CommunitySkeleton />;
     }
 
     // 12. Help Center

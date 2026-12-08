@@ -26,8 +26,7 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
   const isAssignmentDetail = pathname.startsWith("/assignments/");
   const isAssessments = pathname.startsWith("/assessments");
   const isCalendar = pathname.startsWith("/calendar");
-  const isMessages = pathname.startsWith("/messages");
-  const isCommunity = pathname.startsWith("/community");
+  const isMessages = pathname.startsWith("/messages") || pathname.startsWith("/community");
   const isHelp = pathname.startsWith("/help");
   const isSettings = pathname.startsWith("/settings");
   const isScrollablePage = pathname.startsWith("/test-");
@@ -66,9 +65,6 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
   } else if (isMessages) {
     breadcrumbCategory = "LEARNING SPACE";
     breadcrumbTitle = "Messages";
-  } else if (isCommunity) {
-    breadcrumbCategory = "LEARNING SPACE";
-    breadcrumbTitle = "Community";
   } else if (isHelp) {
     breadcrumbCategory = "LEARNING SPACE";
     breadcrumbTitle = "Help Center";
@@ -113,7 +109,6 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
               { label: "Calendar", active: isCalendar, width: 62 },
               { label: "Assignments", active: isAssignments, width: 85 },
               { label: "Messages", active: isMessages, width: 65 },
-              { label: "Community", active: isCommunity, width: 78 },
             ].map((item) => (
               <li key={item.label}>
                 <div
@@ -185,9 +180,7 @@ export const StudentShellSkeleton: React.FC<StudentShellSkeletonProps> = ({
             isAssignments ? " student-dashboard--assignments" : ""
           }${isAssignmentDetail ? " student-dashboard--assignment-detail" : ""}${
             isCalendar ? " student-dashboard--calendar" : ""
-          }${isMessages ? " student-dashboard--messages" : ""}${
-            isCommunity ? " student-dashboard--community" : ""
-          }${isHelp ? " student-dashboard--help" : ""}${
+          }${isMessages ? " student-dashboard--messages" : ""}${isHelp ? " student-dashboard--help" : ""}${
             isSettings ? " student-dashboard--settings" : ""
           }${isScrollablePage ? " student-dashboard--scrollable" : ""}`}
         >

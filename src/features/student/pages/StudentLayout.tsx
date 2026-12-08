@@ -18,7 +18,6 @@ import { PageBreadcrumb } from "../../../components/ui/PageBreadcrumb";
 
 import { lazy, Suspense } from "react";
 
-import { MobileMessagesProvider } from "../../../components/mobile/data/useMobileMessages";
 import { RouteErrorBoundary } from "../../../components/layout/RouteErrorBoundary";
 import { RouteLoadingFallback } from "../../../components/layout/RouteLoadingFallback";
 
@@ -49,9 +48,7 @@ function StudentLayoutContent() {
       return (
         <RouteErrorBoundary isMobile>
           <Suspense fallback={<RouteLoadingFallback isMobile message="Loading course..." />}>
-            <MobileMessagesProvider>
-              <CourseOverviewScreen />
-            </MobileMessagesProvider>
+            <CourseOverviewScreen />
           </Suspense>
         </RouteErrorBoundary>
       );
@@ -79,7 +76,6 @@ function StudentLayoutContent() {
   const isAssignmentDetail = pathname.startsWith("/assignments/");
   const isCalendar = pathname === "/calendar";
   const isMessages = pathname === "/messages";
-  const isCommunity = pathname === "/community";
   const isHelp = pathname === "/help";
   const isSettings = pathname === "/settings";
   const isTestXP = pathname === "/test-xp";
@@ -105,10 +101,6 @@ function StudentLayoutContent() {
 
     if (isProfile) {
       return <PageBreadcrumb trail={[{ label: "STUDENT ACCOUNT", to: "/" }]} title="My Profile" />;
-    }
-
-    if (isCommunity) {
-      return <PageBreadcrumb trail={[]} title="Community" />;
     }
 
     if (isCourseOverview || isLessonPlayer) {
@@ -194,9 +186,7 @@ function StudentLayoutContent() {
           isAssignments ? " student-dashboard--assignments" : ""
         }${isAssignmentDetail ? " student-dashboard--assignment-detail" : ""}${
           isCalendar ? " student-dashboard--calendar" : ""
-        }${isMessages ? " student-dashboard--messages" : ""}${
-          isCommunity ? " student-dashboard--community" : ""
-        }${isHelp ? " student-dashboard--help" : ""}${
+        }${isMessages ? " student-dashboard--messages" : ""}${isHelp ? " student-dashboard--help" : ""}${
           isSettings ? " student-dashboard--settings" : ""
         }${
           isScrollablePage ? " student-dashboard--scrollable" : ""}`}

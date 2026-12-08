@@ -1,5 +1,6 @@
 import { useBrand } from "../../../app/providers/BrandProvider";
 import React, { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   HelpCircle,
   FileText,
@@ -27,8 +28,6 @@ import { CategoryChipsRow } from "../shared/CategoryChipsRow";
 import { SectionHeader } from "../shared/SectionHeader";
 import { ReminderRow } from "../shared/ReminderRow";
 import { MobileToast } from "../shared/MobileToast";
-import { ChatConversationScreen } from "./ChatConversationScreen";
-import { MessagesListScreen } from "./MessagesListScreen";
 import {
   HELP_CATEGORIES,
   POPULAR_SEARCH_TAGS,
@@ -53,6 +52,7 @@ const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>
 
 export const HelpCenterScreen: React.FC = () => {
   const { push } = useScreenStack();
+  const navigate = useNavigate();
   const conversationsQuery = useStudentConversations();
   const messageMutations = useStudentMessageMutations();
   const [searchQuery, setSearchQuery] = useState("");
@@ -107,14 +107,7 @@ export const HelpCenterScreen: React.FC = () => {
             const conversation = await messageMutations.startSupport.mutateAsync({ subject: `${newTicket.category}: ${newTicket.title}`.slice(0, 240), body: newTicket.description ?? "" });
             showToast("Support conversation saved. Replies will appear in Messages.");
             const savedTicket: SupportTicket = { id: conversation.id, ticketNumber: `#${conversation.id.slice(0, 8).toUpperCase()}`, title: conversation.title, status: conversation.status === "open" ? "Open" : "Resolved", createdAt: new Date(conversation.updatedAt).toLocaleString(), category: "Support", description: conversation.lastMessage?.body, iconType: "file-text" };
-            push({
-              id: `help-ticket-${conversation.id}`,
-              title: savedTicket.ticketNumber,
-              tabRoot: "settings",
-              variant: "detail",
-              backLabel: "Help",
-              component: <ChatConversationScreen conversationId={conversation.id} backLabel="Help" />,
-            });
+            navigate(`/messages?section=support&conversationId=${encodeURIComponent(conversation.id)}`);
             return savedTicket;
           }}
         />
@@ -124,14 +117,7 @@ export const HelpCenterScreen: React.FC = () => {
 
   // Navigate to Ticket Detail
   const handleOpenTicketDetail = (ticket: SupportTicket) => {
-    push({
-      id: `help-ticket-${ticket.id}`,
-      title: ticket.ticketNumber,
-      tabRoot: "settings",
-      variant: "detail",
-      backLabel: "Help",
-      component: <ChatConversationScreen conversationId={ticket.id} backLabel="Help" />,
-    });
+    navigate(`/messages?section=support&conversationId=${encodeURIComponent(ticket.id)}`);
   };
 
   // Navigate to Category Articles
@@ -153,14 +139,7 @@ export const HelpCenterScreen: React.FC = () => {
 
   // Open the persisted conversation list; no synthetic support thread is created.
   const handleOpenSupportChat = () => {
-    push({
-      id: "messages-list",
-      title: "Messages",
-      tabRoot: "settings",
-      variant: "detail",
-      backLabel: "Help",
-      component: <MessagesListScreen />,
-    });
+    navigate("/messages?section=support");
   };
 
   // Navigate to Device Info (Promo Card)

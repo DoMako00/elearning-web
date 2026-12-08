@@ -69,6 +69,7 @@ export interface DiscussionPost {
   upvotesCount?: number;
   isTrending?: boolean;
   isOptimistic?: boolean;
+  reacted?: boolean;
   replies?: DiscussionReply[];
 }
 

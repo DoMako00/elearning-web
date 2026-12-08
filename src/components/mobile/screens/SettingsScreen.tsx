@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { EMAIL_OTP_LENGTH, EMAIL_OTP_PATTERN } from "../../../features/auth/emailOtp";
 import { useToast } from "../../../hooks/useToast";
 import {
@@ -23,9 +24,6 @@ import { useScreenStack } from "../ScreenStack";
 import { TopAppBar } from "../TopAppBar";
 import { BottomSheet } from "../shared/BottomSheet";
 import { MobileToast } from "../shared/MobileToast";
-import { useMobileMessages } from "../data/useMobileMessages";
-import { MessagesListScreen } from "./MessagesListScreen";
-import { CommunityScreen } from "./CommunityScreenReal";
 import { HelpCenterScreen } from "./HelpCenterScreen";
 import { useStudentProfile } from "../../../features/student/api/useStudentLearning";
 import { useStudentSettingsDevices, useStudentCommercialSettings, useStudentLearningPreferences } from "../../../features/student/api/useStudentSettings";
@@ -34,10 +32,12 @@ import { completeStudentEmailLink, getStudentAuthMethods, initiateOtpLogin, init
 import { downloadStudentAccountData } from "../../../features/settings/studentDataExport";
 import { normalizeStudentPhone } from "../../../features/settings/profilePhone";
 import { useAuth } from "../../../app/providers/AuthProvider";
+import { useMessages } from "../../../app/providers/MessagesProvider";
 
 export const SettingsScreen: React.FC = () => {
   const { push } = useScreenStack();
-  const { unreadChatsCount } = useMobileMessages();
+  const navigate = useNavigate();
+  const { unreadChatsCount } = useMessages();
   const profileQuery=useStudentProfile();
   const devicesQuery=useStudentSettingsDevices();
   const commercialQuery=useStudentCommercialSettings();
@@ -94,25 +94,11 @@ export const SettingsScreen: React.FC = () => {
 
   // Quick Links navigation
   const handleOpenMessages = () => {
-    push({
-      id: "messages-list",
-      title: "Messages",
-      tabRoot: "settings",
-      variant: "detail",
-      backLabel: "Settings",
-      component: <MessagesListScreen />,
-    });
+    navigate("/messages");
   };
 
   const handleOpenCommunity = () => {
-    push({
-      id: "community-hub",
-      title: "Community",
-      tabRoot: "settings",
-      variant: "main",
-      backLabel: "Settings",
-      component: <CommunityScreen />,
-    });
+    navigate("/messages?section=communities");
   };
 
   const handleOpenHelpCenter = () => {
@@ -253,10 +239,10 @@ export const SettingsScreen: React.FC = () => {
           </button>
         </div>
 
-        {/* Quick Links: Messages & nity */}
+        {/* Communication shortcuts open the corresponding section of Messages. */}
         <div className="space-y-1.5">
           <div className="px-0.5">
-            <h3 className="text-[13.5px] font-bold text-slate-900">nication</h3>
+            <h3 className="text-[13.5px] font-bold text-slate-900">Communication</h3>
             <p className="text-[11px] text-slate-400">Message other Students or contact Admin support.</p>
           </div>
           <div className="space-y-2">
@@ -294,8 +280,8 @@ export const SettingsScreen: React.FC = () => {
                   <Users className="w-4.5 h-4.5" />
                 </div>
                 <div className="min-w-0">
-                  <h4 className="text-[12.5px] font-bold text-slate-900 leading-tight">Community</h4>
-                  <p className="text-[10.5px] text-slate-400 mt-0.5">Discussion channels and study peers</p>
+                  <h4 className="text-[12.5px] font-bold text-slate-900 leading-tight">Communities</h4>
+                  <p className="text-[10.5px] text-slate-400 mt-0.5">Discussions and Q&amp;A rooms</p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />

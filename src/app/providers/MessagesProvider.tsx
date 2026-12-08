@@ -11,6 +11,7 @@ interface MessagesContextValue {
   currentUserName: string;
   isPending: boolean;
   isError: boolean;
+  refetchConversations: () => Promise<unknown>;
 }
 
 const MessagesContext = createContext<MessagesContextValue | null>(null);
@@ -28,6 +29,7 @@ export function MessagesProvider({ children }: PropsWithChildren) {
     currentUserName,
     isPending: conversationQuery.isPending || profileQuery.isPending,
     isError: conversationQuery.isError || profileQuery.isError,
+    refetchConversations: conversationQuery.refetch,
   };
 
   return <MessagesContext.Provider value={value}>{children}</MessagesContext.Provider>;

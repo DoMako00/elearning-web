@@ -41,7 +41,6 @@ const TAB_ROOT_SCREENS: Record<TabId, ScreenItem> = {
 
 import { useLocation, useNavigate } from "react-router-dom";
 
-import { MobileMessagesProvider } from "./data/useMobileMessages";
 import { TopAppBar } from "./TopAppBar";
 
 /** Titles for desktop pages rendered inside the mobile shell. */
@@ -51,7 +50,7 @@ function routeTitle(pathname: string): string {
   if (pathname.startsWith("/notifications")) return "Notifications";
   if (pathname.startsWith("/profile")) return "Profile";
   if (pathname.startsWith("/messages")) return "Messages";
-  if (pathname.startsWith("/community")) return "Community";
+  if (pathname.startsWith("/community")) return "Messages";
   if (pathname.startsWith("/help")) return "Help Center";
   if (pathname.startsWith("/instructor")) return "Instructors";
   if (/^\/my-courses\/[^/]+\/lessons\//.test(pathname)) return "Lesson";
@@ -121,7 +120,6 @@ export const MobileLayout: React.FC<{ routeContent?: ReactNode }> = ({ routeCont
     : location.pathname.startsWith("/settings")
     || location.pathname === "/profile"
     || location.pathname === "/messages"
-    || location.pathname === "/community"
     || location.pathname === "/help"
     ? "settings"
     : "home";
@@ -132,11 +130,9 @@ export const MobileLayout: React.FC<{ routeContent?: ReactNode }> = ({ routeCont
   );
 
   return (
-    <MobileMessagesProvider>
-      <ScreenStackProvider initialScreen={initialScreen}>
-        <MobileLayoutContent routeContent={routeContent} />
-      </ScreenStackProvider>
-    </MobileMessagesProvider>
+    <ScreenStackProvider initialScreen={initialScreen}>
+      <MobileLayoutContent routeContent={routeContent} />
+    </ScreenStackProvider>
   );
 };
 

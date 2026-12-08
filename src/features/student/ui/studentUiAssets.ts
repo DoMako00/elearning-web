@@ -7,7 +7,6 @@ const green = {
     "/calendar": `${root}/navigation/calendar.webp`,
     "/assignments": `${root}/navigation/assignments.webp`,
     "/messages": `${root}/navigation/messages.webp`,
-    "/community": `${root}/navigation/community.webp`,
     "/settings": `${root}/navigation/settings.webp`,
     "/help": `${root}/navigation/help-center.webp`,
   } satisfies Partial<Record<string, string>>,

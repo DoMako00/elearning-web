@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 import { TopAppBar } from "../TopAppBar";
 import { useScreenStack } from "../ScreenStack";
 import { DocsOnlyBanner } from "../common/DocsOnlyBanner";
@@ -10,7 +11,6 @@ import {
   Bell,
   Search,
 } from "lucide-react";
-import { ChatConversationScreen } from "./ChatConversationScreen";
 
 // Messages List Stub Screen
 export const MessagesListStubScreen: React.FC = () => {
@@ -223,25 +223,11 @@ export const SettingsStubScreen: React.FC = () => {
 
 // Help Center Stub Screen
 export const HelpCenterStubScreen: React.FC = () => {
-  const { pop, push } = useScreenStack();
+  const { pop } = useScreenStack();
+  const navigate = useNavigate();
 
   const handleStartChat = () => {
-    push({
-      id: "support-chat-conversation",
-      title: "GreenLearn Support",
-      tabRoot: "settings",
-      variant: "detail",
-      backLabel: "Help",
-      component: (
-        <ChatConversationScreen
-          conversationId="c6"
-          initialName="GreenLearn Support"
-          initialRole="Platform Help & Student Success"
-          initialInitials="GL"
-          backLabel="Help"
-        />
-      ),
-    });
+    navigate("/messages?section=support");
   };
 
   return (
