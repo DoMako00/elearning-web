@@ -87,6 +87,7 @@
 .admin-v2__table-toolbar { min-height: 57px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 15px; border-bottom: 1px solid #edf0ee; }
 .admin-v2__table-toolbar > div:first-child { display: flex; align-items: center; gap: 9px; white-space: nowrap; }.admin-v2__table-toolbar > div:first-child strong { font-size: 12px; font-weight: 700; }.admin-v2__table-toolbar > div:first-child span { color: #7c8881; font-size: 10px; }
 .admin-v2__table-tools { min-width: 0; display: flex; align-items: center; gap: 8px; }
+.admin-v2__offering-status-actions { flex-wrap: wrap; justify-content: flex-end; }
 .admin-v2__search { width: 230px; height: 34px; display: flex; align-items: center; gap: 8px; border: 1px solid #e0e7e2; border-radius: 5px; padding: 0 9px; color: #77847b; }
 .admin-v2__search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #26372d; font-size: 10px; }.admin-v2__search input::placeholder { color: #929c96; }
 .admin-v2__table-scroll { min-height: 0; flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: #cad8ce transparent; }

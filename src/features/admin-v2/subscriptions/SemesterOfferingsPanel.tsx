@@ -14,7 +14,12 @@ const dateInput = (value: string | null | undefined) => {
   return date.toISOString().slice(0, 16);
 };
 const dateIso = (value: string) => value ? new Date(value).toISOString() : null;
-const nextStatus = (status: SemesterOffering["status"]): SemesterOffering["status"] | null => status === "draft" ? "active" : status === "active" ? "closed" : status === "closed" ? "archived" : null;
+const statusActions: Record<SemesterOffering["status"], readonly { status: SemesterOffering["status"]; label: string }[]> = {
+  draft: [{ status: "active", label: "active" }],
+  active: [{ status: "closed", label: "closed" }],
+  closed: [{ status: "active", label: "Reopen" }, { status: "archived", label: "archived" }],
+  archived: [],
+};
 const statusLabel: Record<SemesterOffering["status"], RecordStatus> = { draft: "Draft", active: "Active", closed: "Closed", archived: "Archived" };
 
 export function SemesterOfferingsPanel({ brand }: { brand: BrandFilter }) {
@@ -124,10 +129,14 @@ export function SemesterOfferingsPanel({ brand }: { brand: BrandFilter }) {
   };
 
   const refreshDetail = async (id = selectedId) => { if (!id) return; try { setDetail(await getSemesterOffering(id)); } catch (cause) { setError(extractApiErrorMessage(cause, "Offering detail could not be refreshed.")); } };
-  const changeStatus = async () => {
-    if (!selected || !nextStatus(selected.status) || mutating) return;
+  const changeStatus = async (targetStatus: SemesterOffering["status"]) => {
+    if (!selected || !statusActions[selected.status].some((action) => action.status === targetStatus) || mutating) return;
     setMutating(true); setError(""); setNotice("");
-    try { await updateSemesterOffering(selected.id, { expectedVersion: selected.version, status: nextStatus(selected.status) }); setNotice(`Offering moved to ${nextStatus(selected.status)}.`); await loadRows(); await refreshDetail(selected.id); }
+    try {
+      await updateSemesterOffering(selected.id, { expectedVersion: selected.version, status: targetStatus });
+      setNotice(targetStatus === "active" && selected.status === "closed" ? "Offering reopened for sale." : `Offering moved to ${targetStatus}.`);
+      await loadRows(); await refreshDetail(selected.id);
+    }
     catch (cause) { setError(extractApiErrorMessage(cause, "The Offering status could not be changed.")); }
     finally { setMutating(false); }
   };
@@ -162,7 +171,7 @@ export function SemesterOfferingsPanel({ brand }: { brand: BrandFilter }) {
       <div className="admin-v2__table-tools"><button className="admin-v2__button" type="button" disabled={mutating} onClick={() => setCreateOpen(false)}>Cancel</button><button className="admin-v2__button is-primary" disabled={mutating || !selectedBrandId || !institutionId || !levelId || !semesterId}>{mutating ? "Saving…" : "Create draft"}</button></div>
     </form>}
     <div className="admin-v2__table-scroll"><table className="admin-v2__table"><thead><tr><th>Offering</th><th>Brand</th><th>Academic scope</th><th>Term</th><th>Courses</th><th>Status</th></tr></thead><tbody>{rows.map((item) => <tr key={item.id} onClick={() => { setSelectedId(item.id); setEditOpen(false); }} className={selected?.id === item.id ? "is-selected" : ""}><td><b>{item.title}<small>{item.code}</small></b></td><td><BrandBadge brand={item.brand.code as BrandCode} /></td><td>{item.institution.name} · {item.academicLevel.title} · {item.academicSemester.title}</td><td>{dateLabel(item.startsAt)} — {dateLabel(item.endsAt)}</td><td>{item.includedCourseCount}</td><td><StatusBadge status={statusLabel[item.status]} /></td></tr>)}</tbody></table>{!loading && !rows.length && <div className="admin-v2__empty">No Semester Offerings are stored for this Brand scope.</div>}</div>
-    {selected && <section className="admin-v2__inspector-section"><header><h3>Offering details</h3><div className="admin-v2__table-tools"><button type="button" className="admin-v2__button" disabled={mutating} onClick={() => setEditOpen((value) => !value)}>{editOpen ? "Close edit" : "Edit"}</button>{nextStatus(selected.status) && <button type="button" className="admin-v2__button" disabled={mutating} onClick={() => void changeStatus()}>{selected.status === "draft" ? <Check size={14} /> : selected.status === "active" ? <X size={14} /> : <Archive size={14} />}{nextStatus(selected.status)}</button>}</div></header>
+    {selected && <section className="admin-v2__inspector-section"><header><h3>Offering details</h3><div className="admin-v2__table-tools admin-v2__offering-status-actions"><button type="button" className="admin-v2__button" disabled={mutating} onClick={() => setEditOpen((value) => !value)}>{editOpen ? "Close edit" : "Edit"}</button>{statusActions[selected.status].map((action) => <button key={action.status} type="button" className="admin-v2__button" disabled={mutating} onClick={() => void changeStatus(action.status)}>{action.status === "active" ? <Check size={14} /> : action.status === "closed" ? <X size={14} /> : <Archive size={14} />}{action.label}</button>)}</div></header>
       {editOpen ? <form className="admin-v2__form" onSubmit={update}><FormField label="Title"><input name="title" required defaultValue={selected.title} /></FormField><FormField label="Price (minor units)"><input name="priceMinor" type="number" min="0" step="1" required defaultValue={selected.priceMinor} /></FormField><FormField label="Starts at"><input name="startsAt" type="datetime-local" required defaultValue={dateInput(selected.startsAt)} /></FormField><FormField label="Ends at"><input name="endsAt" type="datetime-local" required defaultValue={dateInput(selected.endsAt)} /></FormField><FormField label="Sales open"><input name="salesOpenAt" type="datetime-local" defaultValue={dateInput(selected.salesOpenAt)} /></FormField><FormField label="Sales close"><input name="salesCloseAt" type="datetime-local" defaultValue={dateInput(selected.salesCloseAt)} /></FormField><FormField label="Description" wide><textarea name="description" rows={2} defaultValue={selected.description ?? ""} /></FormField><button className="admin-v2__button is-primary" disabled={mutating}>{mutating ? "Saving…" : "Save Offering"}</button></form> : <dl className="admin-v2__fields">{[["Offering ID", selected.id], ["Brand", <BrandBadge brand={selected.brand.code as BrandCode} />], ["Institution", selected.institution.name], ["Academic level", selected.academicLevel.title], ["Semester", selected.academicSemester.title], ["Price", `${(selected.priceMinor / 100).toLocaleString()} ${selected.currency}`], ["Term", `${dateLabel(selected.startsAt)} — ${dateLabel(selected.endsAt)}`], ["Sales window", `${dateLabel(selected.salesOpenAt)} — ${dateLabel(selected.salesCloseAt)}`], ["Version", selected.version]].map(([label, value]) => <div key={String(label)}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
       <div className="admin-v2__member-list">{included.map((course) => <div key={course.courseId}><span aria-hidden="true">•</span><b>{course.title}<small>{course.code} · included</small></b><button type="button" className="admin-v2__button is-danger" disabled={mutating || selected.status === "archived"} onClick={() => void removeCourse(course.courseId)}>Remove</button></div>)}{!included.length && <p className="admin-v2__empty-inline">No courses are included in this Offering.</p>}</div>
       <label className="admin-v2__field"><span>Add a compatible Brand Course</span><select value="" disabled={mutating || !availableCourses.length || selected.status === "archived"} onChange={(event) => void includeCourse(event.target.value)}><option value="">{availableCourses.length ? "Select a course to include" : "No compatible course available"}</option>{availableCourses.map((course) => <option key={course.id} value={course.id}>{course.code} · {course.title}</option>)}</select></label>
