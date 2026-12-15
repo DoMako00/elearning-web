@@ -132,6 +132,14 @@ describe("admin student and commercial workflows", () => {
     expect(api.createAdminStudent.mock.calls[0]?.[0]).toEqual({ fullName: "Mariam Adel", brandCode: "elite", academicInstitutionCode: "buc", academicLevelNumber: 1, academicSemesterNumber: 2 });
   });
 
+  it("opens the student creation form from a dashboard shortcut and returns to the directory on cancel", async () => {
+    openRoute("/admin/students?add=1");
+    const form = within(await screen.findByRole("dialog", { name: "Add student" }));
+    fireEvent.click(form.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog", { name: "Add student" })).toBeNull();
+    expect(await screen.findByRole("region", { name: "Student directory filters and results" })).toBeTruthy();
+  });
+
   it("honors a reviewed payment link on the pending queue and submits the version from the review details", async () => {
     api.reviewSemesterOfferingOrder.mockResolvedValue({ orderId: pending.orderId, status: "approved", subscriptionId: "sub-new" });
     openRoute(`/admin/payments?payment=${approved.orderId}`);

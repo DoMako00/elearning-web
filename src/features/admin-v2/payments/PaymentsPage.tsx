@@ -62,7 +62,7 @@ export function PaymentsPage() {
       actions={<Link className="admin-v2__button is-primary" to="/admin/subscriptions?startPurchase=1"><Plus size={17} aria-hidden="true" /> New purchase</Link>}
       pagination={pagination} busy={list.isLoading}
       filters={<div className="ops-tools" data-admin-guide-target="payments-tools">
-        <OperationsFilters label="Payment status" value={status} options={statuses} onChange={setStatus} />
+        <OperationsFilters label="Payment status" value={status} options={statuses} onChange={setStatus} compactSelect />
         <div className="ops-tools__search"><OperationsSearch label="Search payment orders" placeholder="Order, student, or reference" value={searchText} onChange={setSearch} /></div>
       </div>}>
       {list.isError && <div className="ops-list-message"><OperationsNotice action={<button type="button" className="admin-v2__button" onClick={() => void list.refetch()}>Retry</button>}>{extractApiErrorMessage(list.error, "Payment orders could not be loaded.")}</OperationsNotice></div>}

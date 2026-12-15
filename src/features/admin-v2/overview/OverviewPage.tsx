@@ -1,102 +1,143 @@
-import { ArrowRight, ArrowUpRight, BookOpen, CheckCircle2, CreditCard, FileCheck2, GraduationCap, ShieldCheck, UserRound, UsersRound, type LucideIcon } from "lucide-react";
+import {
+  Activity, ArrowRight, CalendarDays, CheckCircle2, CreditCard, FileCheck2, Layers3,
+  LibraryBig, MessageSquare, RefreshCw, ShieldAlert, UserPlus, UsersRound, type LucideIcon,
+} from "lucide-react";
 import { Link } from "react-router-dom";
+import { adminToolGroups, getAdminNavigation } from "../../../app/pages/admin/adminNavigation";
+import { useAdminSupportConversations } from "../api/useAdminSupport";
+import { brandName } from "../data/adminV2.defaults";
 import { AdminV2DomainStatus, useAdminV2 } from "../layout/AdminV2Layout";
 import "./admin-overview.css";
 
-type Step = { title: string; detail: string; to: string; icon: LucideIcon; chip?: { label: string; alert?: boolean } };
+type Metric = {
+  title: string;
+  value?: number;
+  detail?: string;
+  to?: string;
+  icon: LucideIcon;
+  tone: "green" | "blue" | "amber" | "slate";
+};
+
+type Queue = {
+  title: string;
+  detail: string;
+  count?: number;
+  loading: boolean;
+  unit: string;
+  to: string;
+  icon: LucideIcon;
+};
+
+function OverviewMetric({ metric, loading }: { metric: Metric; loading: boolean }) {
+  const { icon: Icon, title, value, detail, to, tone } = metric;
+  const content = <>
+    <span className="admin-overview-v2__metric-icon" data-tone={tone}><Icon size={19} aria-hidden="true" /></span>
+    <span className="admin-overview-v2__metric-copy">
+      <span>{title}</span>
+      <strong aria-label={value === undefined ? (loading ? "Loading" : "Unavailable") : undefined}>{value?.toLocaleString() ?? (loading ? "…" : "—")}</strong>
+      {detail && <small>{detail}</small>}
+    </span>
+    {to && <ArrowRight className="admin-overview-v2__arrow" size={15} aria-hidden="true" />}
+  </>;
+  return to ? <Link className="admin-overview-v2__metric" to={to}>{content}</Link> : <article className="admin-overview-v2__metric">{content}</article>;
+}
+
+const quickActions = [
+  { title: "Add student", detail: "Create an account and get a setup code", to: "/admin/students?add=1", icon: UserPlus },
+  { title: "New purchase", detail: "Choose students, seats, and payment details", to: "/admin/subscriptions?startPurchase=1", icon: CreditCard },
+  { title: "Semester offerings", detail: "Manage term dates, pricing, and courses", to: "/admin/subscriptions?view=offerings", icon: Layers3 },
+];
 
 export function OverviewPage() {
-  const { overview, domainLoading, domainError, workspace } = useAdminV2();
-  const isBrandAdmin = workspace.workspace === "brand_admin";
-  const assignedBrandName = workspace.brands.map((brand) => brand.name).join(", ") || "your Brand";
-  const counts = overview?.counts;
-  const show = (value: number | undefined) => value === undefined ? (domainLoading ? "…" : "—") : value.toLocaleString();
+  const { overview, brand, domainLoading, domainError, workspace, refreshServerDomains } = useAdminV2();
+  const role = workspace.workspace === "brand_admin" ? "brand_admin" : "super_admin";
+  const navigation = getAdminNavigation(role);
+  const support = useAdminSupportConversations();
+  const unread = support.isSuccess ? support.data.filter((item) => item.unreadCount > 0) : undefined;
+  const nextUnread = unread?.[0];
+  const counts = overview?.brand === brand ? overview.counts : undefined;
+  const coursesLink = navigation.find((item) => item.path === "/admin/courses")?.path;
 
-  const metrics: Array<{ label: string; value: string; note: string; to: string; icon: LucideIcon }> = [
-    { label: "Student accounts", value: show(counts?.totalStudents), note: counts ? `${counts.activeStudents.toLocaleString()} active` : "Records unavailable", to: "/admin/students", icon: UsersRound },
-    { label: "Published courses", value: show(counts?.publishedCourses), note: isBrandAdmin ? "In your Brand catalogue" : "In the course catalogue", to: isBrandAdmin ? "/admin/content" : "/admin/courses", icon: BookOpen },
-    { label: "Content to review", value: show(counts?.contentAwaitingRelease), note: "Instructor submissions", to: "/admin/content", icon: FileCheck2 },
-    { label: "Payments to review", value: show(counts?.pendingPaymentReviews), note: "Pending decisions", to: "/admin/payments?status=pending_review", icon: CreditCard },
+  const metrics: Metric[] = [
+    { title: "Student accounts", value: counts?.totalStudents, detail: counts?.activeStudents === undefined ? undefined : `${counts.activeStudents.toLocaleString()} active`, to: "/admin/students", icon: UsersRound, tone: "green" },
+    { title: "Published courses", value: counts?.publishedCourses, to: coursesLink, icon: LibraryBig, tone: "blue" },
+    { title: "Active subscriptions", value: counts?.activeSubscriptions, detail: counts?.expiredSubscriptions === undefined ? undefined : `${counts.expiredSubscriptions.toLocaleString()} expired`, to: "/admin/subscriptions?status=active", icon: CalendarDays, tone: "amber" },
+    { title: "Active sessions", value: counts?.activeSessions, detail: counts?.activeDevices === undefined ? undefined : `${counts.activeDevices.toLocaleString()} active devices`, to: "/admin/security", icon: Activity, tone: "slate" },
   ];
-
-  const awaitingContent = counts?.contentAwaitingRelease ?? 0;
-  const awaitingPayments = counts?.pendingPaymentReviews ?? 0;
-  const steps: Step[] = [
-    ...(isBrandAdmin ? [
-      { title: "Review learning content", detail: `Check submitted materials for ${assignedBrandName}.`, to: "/admin/content", icon: FileCheck2, chip: counts ? { label: awaitingContent ? `${awaitingContent.toLocaleString()} waiting` : "Up to date", alert: awaitingContent > 0 } : undefined },
-      { title: "Review payments", detail: "Follow pending student payment requests for your Brand.", to: "/admin/payments", icon: CreditCard, chip: counts ? { label: awaitingPayments ? `${awaitingPayments.toLocaleString()} pending` : "Up to date", alert: awaitingPayments > 0 } : undefined },
-      { title: "Manage student access", detail: "Review student accounts and access within your Brand.", to: "/admin/students", icon: UsersRound, chip: counts ? { label: `${counts.totalStudents.toLocaleString()} students` } : undefined },
-    ] : [
-      { title: "Set the curriculum", detail: "Confirm the university, year, semester and approved subjects.", to: "/admin/curriculum", icon: BookOpen },
-      { title: "Set up a course", detail: "Create the brand course, map it to a subject and assign its instructor.", to: "/admin/courses", icon: GraduationCap, chip: counts ? { label: `${counts.publishedCourses.toLocaleString()} published` } : undefined },
-      { title: "Review lesson files", detail: "Approve or return instructor videos and PDFs before students see them.", to: "/admin/content", icon: FileCheck2, chip: counts ? { label: awaitingContent ? `${awaitingContent.toLocaleString()} waiting` : "Up to date", alert: awaitingContent > 0 } : undefined },
-      { title: "Manage people and access", detail: "Create instructor credentials and manage student accounts and seats.", to: "/admin/instructors", icon: UsersRound, chip: counts ? { label: `${counts.totalStudents.toLocaleString()} students` } : undefined },
-    ]),
+  const queues: Queue[] = [
+    { title: "Payment review", detail: "Manual orders awaiting a decision", count: counts?.pendingPaymentReviews, loading: domainLoading, unit: "pending", to: "/admin/payments?status=pending_review", icon: CreditCard },
+    { title: "Content approvals", detail: "Lesson videos and PDFs for review", count: counts?.contentAwaitingRelease, loading: domainLoading, unit: "waiting", to: "/admin/content", icon: FileCheck2 },
+    { title: "Security flags", detail: "Suspicious account and device activity", count: counts?.suspiciousSecurityEvents, loading: domainLoading, unit: "flagged", to: "/admin/security?tab=flagged", icon: ShieldAlert },
+    { title: "Unread support", detail: "Conversations across your inbox", count: unread?.length, loading: support.isPending, unit: "unread", to: nextUnread ? `/admin/support?conversation=${encodeURIComponent(nextUnread.conversationId)}` : "/admin/support", icon: MessageSquare },
   ];
+  const waitingCount = queues.filter(({ count }) => count !== undefined && count > 0).length;
+  const allClear = queues.every(({ count }) => count === 0);
 
-  const attention = [
-    awaitingContent > 0 && { label: `${awaitingContent.toLocaleString()} lesson ${awaitingContent === 1 ? "file" : "files"} awaiting approval`, to: "/admin/content", icon: FileCheck2 },
-    awaitingPayments > 0 && { label: `${awaitingPayments.toLocaleString()} ${awaitingPayments === 1 ? "payment" : "payments"} to review`, to: "/admin/payments?status=pending_review", icon: CreditCard },
-  ].filter((item): item is { label: string; to: string; icon: LucideIcon } => Boolean(item));
+  return <section className="admin-v2__page admin-overview-v2" aria-label={`${workspace.displayRole} overview`}>
+    {domainError && <AdminV2DomainStatus />}
+    <div className="admin-overview-v2__toolbar">
+      <span className="admin-overview-v2__scope"><Layers3 size={16} aria-hidden="true" />{brand === "all" ? "All brands" : brandName(brand)}</span>
+      <button type="button" className="admin-overview-v2__refresh" disabled={domainLoading} onClick={() => {
+        void refreshServerDomains();
+        void support.refetch();
+      }}><RefreshCw size={15} aria-hidden="true" />{domainLoading ? "Refreshing…" : "Refresh overview"}</button>
+    </div>
 
-  const shortcuts: Array<{ title: string; to: string; icon: LucideIcon }> = [
-    ...(isBrandAdmin ? [
-      { title: "Student access", to: "/admin/students", icon: GraduationCap },
-      { title: "Payments", to: "/admin/payments", icon: CreditCard },
-      { title: "Security", to: "/admin/security", icon: ShieldCheck },
-      { title: "Support Inbox", to: "/admin/support", icon: UserRound },
-    ] : [
-      { title: "Instructor accounts", to: "/admin/instructors", icon: UserRound },
-      { title: "Student access", to: "/admin/students", icon: GraduationCap },
-      { title: "Payments", to: "/admin/payments", icon: CreditCard },
-      { title: "Security", to: "/admin/security", icon: ShieldCheck },
-    ]),
-  ];
+    <div className="admin-overview-v2__metrics" data-admin-guide-target="overview-metrics">
+      {metrics.map((metric) => <OverviewMetric key={metric.title} metric={metric} loading={domainLoading} />)}
+    </div>
 
-  return (
-    <section className={`admin-v2__page admin-overview-v2${domainError ? " has-status" : ""}`} aria-label={isBrandAdmin ? "Brand Admin overview" : "Super Admin overview"}>
-      {domainError && <AdminV2DomainStatus />}
+    <div className="admin-overview-v2__main">
+      <section className="admin-overview-v2__panel" data-admin-guide-target="overview-attention" aria-labelledby="admin-overview-attention">
+        <header className="admin-overview-v2__panel-head">
+          <h2 id="admin-overview-attention">Needs your attention</h2>
+          {waitingCount > 0 ? <span className="admin-overview-v2__queue-state" data-state="waiting">{waitingCount} {waitingCount === 1 ? "queue" : "queues"} with work</span>
+            : allClear && <span className="admin-overview-v2__queue-state" data-state="clear"><CheckCircle2 size={14} aria-hidden="true" /> All caught up</span>}
+        </header>
+        <ul className="admin-overview-v2__queue-list">
+          {queues.map(({ title, detail, count, loading, unit, to, icon: Icon }) => <li key={title}>
+            <Link className="admin-overview-v2__queue" to={to}>
+              <span className="admin-overview-v2__link-icon"><Icon size={17} aria-hidden="true" /></span>
+              <span className="admin-overview-v2__link-copy"><strong>{title}</strong><small>{detail}</small></span>
+              <span className="admin-overview-v2__queue-state" data-state={count === undefined ? "unknown" : count > 0 ? "waiting" : "clear"}>
+                {count === undefined ? (loading ? "Checking…" : "Unavailable") : count > 0 ? `${count.toLocaleString()} ${unit}` : "Clear"}
+              </span>
+              <ArrowRight className="admin-overview-v2__arrow" size={15} aria-hidden="true" />
+            </Link>
+          </li>)}
+        </ul>
+      </section>
 
-      <div className="admin-overview-v2__metrics" data-admin-guide-target="overview-metrics">
-        {metrics.map(({ label, value, note, to, icon: Icon }) => <Link key={label} to={to} className="admin-overview-v2__metric">
-          <span className="admin-overview-v2__metric-icon"><Icon size={20} aria-hidden="true" /></span>
-          <span className="admin-overview-v2__metric-copy"><small>{label}</small><strong>{value}</strong><em>{note}</em></span>
-          <ArrowUpRight size={15} aria-hidden="true" />
-        </Link>)}
-      </div>
+      <section className="admin-overview-v2__panel admin-overview-v2__quick" data-admin-guide-target="overview-actions" aria-labelledby="admin-overview-actions">
+        <header className="admin-overview-v2__panel-head"><h2 id="admin-overview-actions">Quick actions</h2></header>
+        <ul className="admin-overview-v2__action-list">
+          {quickActions.map(({ title, detail, to, icon: Icon }) => <li key={title}>
+            <Link className="admin-overview-v2__action" to={to}>
+              <span className="admin-overview-v2__link-icon"><Icon size={18} aria-hidden="true" /></span>
+              <span className="admin-overview-v2__link-copy"><strong>{title}</strong><small>{detail}</small></span>
+              <ArrowRight className="admin-overview-v2__arrow" size={16} aria-hidden="true" />
+            </Link>
+          </li>)}
+        </ul>
+      </section>
+    </div>
 
-      <div className="admin-overview-v2__main">
-        <section data-admin-guide-target="overview-flow" className="admin-overview-v2__card admin-overview-v2__flow" aria-labelledby="admin-overview-flow">
-          <header><h2 id="admin-overview-flow">{isBrandAdmin ? `${assignedBrandName} workspace` : "Run a course, setup to release"}</h2><p>{isBrandAdmin ? "Review Brand activity, payments, and student access from one place." : "Day-to-day teaching stays with the instructor. You configure access and approve materials."}</p></header>
-          <ol>
-            {steps.map((step, index) => {
-              const Icon = step.icon;
-              return <li key={step.title}><Link to={step.to}>
-                <span className="admin-overview-v2__step-no">{index + 1}</span>
-                <span className="admin-overview-v2__step-icon"><Icon size={18} aria-hidden="true" /></span>
-                <span className="admin-overview-v2__step-copy"><strong>{step.title}</strong><small>{step.detail}</small></span>
-                {step.chip && <em className={step.chip.alert ? "is-alert" : ""}>{step.chip.label}</em>}
-                <ArrowRight size={16} aria-hidden="true" />
-              </Link></li>;
-            })}
-          </ol>
-        </section>
-
-        <div className="admin-overview-v2__side">
-          <section data-admin-guide-target="overview-attention" className="admin-overview-v2__card admin-overview-v2__attention" aria-labelledby="admin-overview-attention">
-            <header><h2 id="admin-overview-attention">Needs your attention</h2></header>
-            {attention.length ? <ul>{attention.map(({ label, to, icon: Icon }) => <li key={to}><Link to={to}><Icon size={17} aria-hidden="true" /><span>{label}</span><ArrowRight size={15} aria-hidden="true" /></Link></li>)}</ul>
-              : <p className="admin-overview-v2__clear"><CheckCircle2 size={18} aria-hidden="true" />{counts ? "Nothing is waiting on you." : domainLoading ? "Checking for pending work…" : "Pending work is unavailable right now."}</p>}
-          </section>
-
-          <section data-admin-guide-target="overview-shortcuts" className="admin-overview-v2__card admin-overview-v2__shortcuts" aria-labelledby="admin-overview-shortcuts">
-            <header><h2 id="admin-overview-shortcuts">{isBrandAdmin ? "Brand operations" : "Platform operations"}</h2></header>
-            <ul>{shortcuts.map(({ title, to, icon: Icon }) => <li key={to}><Link to={to}><Icon size={17} aria-hidden="true" /><span>{title}</span><ArrowUpRight size={15} aria-hidden="true" /></Link></li>)}</ul>
-          </section>
-        </div>
+    <section className="admin-overview-v2__tools" data-admin-guide-target="overview-tools" aria-labelledby="admin-overview-tools">
+      <h2 id="admin-overview-tools">Admin tools</h2>
+      <div className="admin-overview-v2__directory">
+        {adminToolGroups.map((group) => <section key={group} className="admin-overview-v2__panel admin-overview-v2__group">
+          <h3>{group}</h3>
+          <ul>{navigation.filter((item) => item.group === group).map(({ label, path, description, icon: Icon }) => <li key={path}>
+            <Link className="admin-overview-v2__destination" to={path}>
+              <span className="admin-overview-v2__link-icon"><Icon size={17} aria-hidden="true" /></span>
+              <span className="admin-overview-v2__link-copy"><strong>{label}</strong><small>{description}</small></span>
+              <ArrowRight className="admin-overview-v2__arrow" size={15} aria-hidden="true" />
+            </Link>
+          </li>)}</ul>
+        </section>)}
       </div>
     </section>
-  );
+  </section>;
 }
 
 export default OverviewPage;

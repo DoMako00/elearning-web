@@ -15,6 +15,7 @@ export function useOperationsPagination(total: number, filterKey: string) {
     pageCount,
     pageSize: PAGE_SIZE,
     total,
+    filterKey,
     onPageChange: (next: number) => setPosition({ filterKey, page: next }),
   };
 }
@@ -48,14 +49,22 @@ export function OperationsList({ title, count, actions, filters, children, pagin
   busy?: boolean;
 }) {
   const titleId = useId();
+  const scroll = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = 0;
+  }, [pagination?.page, pagination?.filterKey]);
+
   return <section className="ops-list" aria-labelledby={titleId}>
     <header className="ops-list__header">
       <div><h2 id={titleId}>{title}</h2><span>{count}</span></div>
       {actions && <div className="ops-list__actions">{actions}</div>}
     </header>
-    {filters}
-    <div aria-busy={busy}>{children}</div>
-    {pagination && pagination.total > 0 && <Pagination {...pagination} />}
+    <div ref={scroll} className="ops-list__scroll" role="region" aria-label={`${title} filters and results`} tabIndex={0}>
+      {filters}
+      <div aria-busy={busy}>{children}</div>
+    </div>
+    {pagination && pagination.total > 0 && <Pagination {...pagination} compact />}
   </section>;
 }
 
@@ -115,14 +124,18 @@ export function OperationsSearch({ value, onChange, label, placeholder }: {
   </div>;
 }
 
-export function OperationsFilters<T extends string>({ label, value, options, onChange }: {
+export function OperationsFilters<T extends string>({ label, value, options, onChange, compactSelect = false }: {
   label: string;
   value: T;
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
+  compactSelect?: boolean;
 }) {
-  return <div className="ops-filters" role="group" aria-label={label}>
+  return <div className={`ops-filters${compactSelect ? " ops-filters--responsive" : ""}`} role="group" aria-label={label}>
     {options.map((option) => <button key={option.value} type="button" aria-pressed={value === option.value} onClick={() => onChange(option.value)}>{option.label}</button>)}
+    {compactSelect && <select className="ops-filters__select" aria-label={label} value={value} onChange={(event) => onChange(event.target.value as T)}>
+      {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+    </select>}
   </div>;
 }
 

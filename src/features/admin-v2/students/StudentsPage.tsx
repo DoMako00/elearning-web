@@ -25,7 +25,7 @@ const statuses = [
   { value: "suspended", label: "Suspended" }, { value: "disabled", label: "Inactive" },
 ] as const;
 type StatusFilter = typeof statuses[number]["value"];
-type StudentTask = { kind: "create" } | { kind: "edit"; student: AdminStudentDetail } | { kind: "credentials"; credentials: StudentCredentials } | { kind: "delete"; id: string };
+type StudentTask = { kind: "edit"; student: AdminStudentDetail } | { kind: "credentials"; credentials: StudentCredentials } | { kind: "delete"; id: string };
 const EMPTY_STUDENTS: AdminStudentListItem[] = [];
 
 const choices = (values: (string | null | undefined)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort();
@@ -42,13 +42,15 @@ export function StudentsPage() {
   const [level, setLevel] = useState("");
   const [semester, setSemester] = useState("");
   const [showFilters, setShowFilters] = useState(false);
-  const [task, setTask] = useState<StudentTask | null>(null);
+  const [accountTask, setTask] = useState<StudentTask | null>(null);
   const [notice, setNotice] = useState<{ message: string; studentId?: string }>();
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [deletionRefresh, setDeletionRefresh] = useState(0);
 
   const selectedId = params.get("student");
+  const addingStudent = params.get("add") === "1";
+  const task = accountTask ?? (addingStudent ? { kind: "create" } as const : null);
   const searchText = search ?? globalSearch;
   const term = searchText.trim();
   const [serverTerm] = useDebouncedValue(term, 275);
@@ -85,7 +87,11 @@ export function StudentsPage() {
   const extraCount = [institution, level, semester].filter(Boolean).length;
   const clearFilters = () => { setSearch(""); setStatus("all"); setInstitution(""); setLevel(""); setSemester(""); };
   const selectStudent = (id?: string) => setParams((current) => withOperationsParam(current, "student", id), { replace: true });
-  const beginCreate = () => { setFormError(""); setTask({ kind: "create" }); };
+  const beginCreate = () => { setFormError(""); setParams((current) => withOperationsParam(current, "add", "1"), { replace: true }); };
+  const closeForm = () => {
+    if (addingStudent) setParams((current) => withOperationsParam(current, "add"), { replace: true });
+    setTask(null);
+  };
   const purchase = (id: string, studentScope?: BrandCode) => {
     if (brand !== "all" && studentScope && brand !== studentScope) setBrand(studentScope);
     navigate(`/admin/subscriptions?startPurchase=1&purchaseStudent=${encodeURIComponent(id)}`);
@@ -103,10 +109,11 @@ export function StudentsPage() {
     try {
       if (value.kind === "edit") {
         await updateAdminStudent(value.id, value.input);
-        setTask(null);
+        closeForm();
         setNotice({ message: "Student profile updated.", studentId: value.id });
       } else {
         const result = await createAdminStudent(value.input);
+        closeForm();
         setTask({ kind: "credentials", credentials: {
           ...result, id: result.studentProfileId, name: toEnglishStudentName(value.input.fullName), brand: value.input.brandCode, created: true,
         } });
@@ -135,7 +142,7 @@ export function StudentsPage() {
       actions={addButton} pagination={pagination} busy={list.isLoading || searchPending}
       filters={<>
         <div className="ops-tools" data-admin-guide-target="students-tools">
-          <OperationsFilters label="Student status" value={status} options={statuses} onChange={setStatus} />
+          <OperationsFilters label="Student status" value={status} options={statuses} onChange={setStatus} compactSelect />
           <div className="ops-tools__search">
             <OperationsSearch label="Search students" placeholder="Name, email, or code" value={searchText} onChange={setSearch} />
             <button type="button" className="admin-v2__button" aria-expanded={showFilters} aria-controls="ops-student-filters" onClick={() => setShowFilters((open) => !open)}><SlidersHorizontal size={15} aria-hidden="true" /> Filters{extraCount > 0 && ` (${extraCount})`}</button>
@@ -150,6 +157,7 @@ export function StudentsPage() {
           </div>
         </div>
       </>}>
+      {canDelete && <PendingAccountDeletions refreshKey={deletionRefresh} />}
       {list.isError && <div className="ops-list-message"><OperationsNotice action={<button type="button" className="admin-v2__button" onClick={() => void list.refetch()}>Retry</button>}>{extractApiErrorMessage(list.error, "The student directory could not be loaded.")}</OperationsNotice></div>}
       {!searchPending && term && searchResults.isError && <div className="ops-list-message"><OperationsNotice action={<button type="button" className="admin-v2__button" onClick={() => void searchResults.refetch()}>Retry search</button>}>Full search is unavailable. Showing matches from the directory.</OperationsNotice></div>}
       {list.isLoading || (searchPending && !visible.length) ? <p className="ops-loading" role="status">{term ? "Searching students…" : "Loading students…"}</p>
@@ -168,7 +176,6 @@ export function StudentsPage() {
         action={filtersActive ? <button type="button" className="admin-v2__button" onClick={clearFilters}>Clear filters</button> : <button type="button" className="admin-v2__button" onClick={beginCreate}>Add first student</button>} />}
     </OperationsList>
 
-    {canDelete && <PendingAccountDeletions refreshKey={deletionRefresh} />}
     {selectedId && !task && <StudentDetails key={`${brand}/${selectedId}`} id={selectedId} brand={brand} canDelete={canDelete}
       summary={students.find((student) => student.id === selectedId) ?? rows.find((student) => student.id === selectedId)}
       savedNotice={notice?.studentId === selectedId ? notice.message : undefined}
@@ -178,9 +185,9 @@ export function StudentsPage() {
       onCredentials={(credentials) => setTask({ kind: "credentials", credentials })} />}
 
     {(task?.kind === "create" || task?.kind === "edit") && <OperationsDrawer title={task.kind === "create" ? "Add student" : "Edit profile"}
-      subtitle={task.kind === "edit" ? task.student.displayName ?? undefined : undefined} busy={saving} onClose={() => setTask(null)}
+      subtitle={task.kind === "edit" ? task.student.displayName ?? undefined : undefined} busy={saving} onClose={closeForm}
       footer={<FormActions>
-        <button type="button" className="admin-v2__button" disabled={saving} onClick={() => setTask(null)}>Cancel</button>
+        <button type="button" className="admin-v2__button" disabled={saving} onClick={closeForm}>Cancel</button>
         <button type="submit" className="admin-v2__button is-primary" form="ops-student-form" disabled={saving}>{saving ? "Saving…" : task.kind === "create" ? "Create student" : "Save changes"}</button>
       </FormActions>}>
       <StudentForm student={task.kind === "edit" ? task.student : undefined} brand={brand} busy={saving} error={formError} onSubmit={(value) => void saveStudent(value)} />

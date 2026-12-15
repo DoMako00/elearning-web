@@ -27,7 +27,8 @@ export function SubscriptionsPage() {
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState<string | null>(null);
-  const [status, setStatus] = useState<StatusFilter>("all");
+  const status = statuses.find((item) => item.value === params.get("status"))?.value ?? "all";
+  const setStatus = (next: StatusFilter) => setParams((current) => withOperationsParam(current, "status", next === "all" ? null : next), { replace: true });
   const selectedId = params.get("subscription");
   const ownerId = params.get("student");
   const managingOfferings = params.get("view") === "offerings";
@@ -71,7 +72,9 @@ export function SubscriptionsPage() {
   return <section className="admin-v2__page ops-workspace">
     {managingOfferings ? <div className="ops-stack ops-offerings">
       <div><button type="button" className="admin-v2__button" onClick={() => openOfferings(false)}><ArrowLeft size={16} aria-hidden="true" /> Back to subscriptions</button></div>
-      <SemesterOfferingsPanel brand={brand} />
+      <div className="ops-offerings__scroll" role="region" aria-label="Semester offering management" tabIndex={0}>
+        <SemesterOfferingsPanel brand={brand} />
+      </div>
     </div> : <>
       <div className="ops-metrics" data-admin-guide-target="subscriptions-metrics">
         <OperationMetric label="Total subscriptions" value={list.data ? fullList.length.toLocaleString() : "—"} icon={CalendarDays} />
@@ -88,7 +91,7 @@ export function SubscriptionsPage() {
         pagination={pagination} busy={currentList.isLoading}
         filters={<>
           <div className="ops-tools" data-admin-guide-target="subscriptions-tools">
-            <OperationsFilters label="Subscription status" value={status} options={statuses} onChange={setStatus} />
+            <OperationsFilters label="Subscription status" value={status} options={statuses} onChange={setStatus} compactSelect />
             <div className="ops-tools__search"><OperationsSearch label="Search subscriptions" placeholder="Owner, offering, or subscription ID" value={searchText} onChange={setSearch} /></div>
           </div>
           {ownerId && <div className="ops-scope"><span>Owned by {ownName ? <strong>{ownName}</strong> : <Link to={`/admin/students?student=${encodeURIComponent(ownerId)}`}>selected student</Link>}</span><button type="button" className="admin-v2__button" onClick={clearScope}>Clear student filter</button></div>}
@@ -104,7 +107,10 @@ export function SubscriptionsPage() {
           { label: "Actions", render: (item) => <div className="ops-row-actions"><OperationRowAction label={item.status === "active" ? "Manage" : "View"} name={`subscription for ${item.studentName || "student"}`} onClick={() => select(item.id)} /></div> },
         ]} /> : !currentList.isError && <OperationsEmpty icon={CalendarDays} title={filtersActive ? "No matching subscriptions" : "No subscriptions yet"}
           detail={filtersActive ? "Adjust your search or filters to see more subscriptions." : "Subscriptions appear here after their payment is approved."}
-          action={filtersActive ? <button type="button" className="admin-v2__button" onClick={() => { setSearch(""); setStatus("all"); clearScope(); }}>Clear filters</button>
+          action={filtersActive ? <button type="button" className="admin-v2__button" onClick={() => {
+            setSearch("");
+            setParams((current) => withOperationsParam(withOperationsParam(current, "status"), "student"), { replace: true });
+          }}>Clear filters</button>
             : <Link className="admin-v2__button" to="/admin/payments?status=pending_review">Review payments</Link>} />}
       </OperationsList>
       {selectedId && params.get("startPurchase") !== "1" && <SubscriptionDetails key={`${brand}/${selectedId}`} id={selectedId} brand={brand} onClose={() => select()} />}

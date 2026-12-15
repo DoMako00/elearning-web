@@ -11,7 +11,7 @@ import "./admin-help.css";
 const SUPPORT_EMAIL = ((import.meta.env.VITE_ADMIN_SUPPORT_EMAIL as string | undefined) ?? "").trim();
 
 const summaries: Record<string, string> = {
-  overview: "Your starting point. See what needs your attention and follow the setup path from curriculum to release.",
+  overview: "See what needs a decision, start common tasks, and find the admin tools in your workspace.",
   curriculum: "Define the academic structure — institutions, years, semesters and subjects — that courses are mapped to.",
   courses: "Create brand courses, link each one to an approved subject and assign its instructor.",
   instructors: "Manage the instructor directory, their brands and the courses they teach, and give them a sign-in.",
@@ -25,7 +25,7 @@ const summaries: Record<string, string> = {
 };
 
 const tasks: Array<{ label: string; detail: string; to: string }> = [
-  { label: "Add a student", detail: "Create an account and give them a setup code", to: "/admin/students" },
+  { label: "Add a student", detail: "Create an account and give them a setup code", to: "/admin/students?add=1" },
   { label: "Approve a payment", detail: "Review orders waiting for a decision", to: "/admin/payments?status=pending_review" },
   { label: "Create a course", detail: "Link it to a subject and an instructor", to: "/admin/courses" },
   { label: "Connect an Instructor sign-in", detail: "Link a login to a doctor profile", to: "/admin/roles" },

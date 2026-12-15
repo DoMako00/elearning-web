@@ -3,13 +3,19 @@ import { mapChapterDto, mapLessonDto } from "./adminV2Mappers";
 import { listBrandAccess, listStructure, type BrandAccess } from "./adminAcademicApi";
 import { listLessonResources, listLessonMedia, type LessonResourceDto, type MediaAssetDto } from "./adminContentApi";
 import { getAdminOverview, listAdminSecurityEvents, listAllAdminStudents, loadAdminStudentDetails, type AdminOverviewSnapshot, type AdminSecurityEventDto } from "./adminOperationsApi";
-import { listSemesterOfferingOrders } from "./adminCommercialApi";
 import type { AdminStudentDetail, AdminStudentListItem } from "./adminStudentsApi";
 
+const overviewSnapshotFields = ["pendingPaymentReviews", "contentAwaitingRelease", "suspiciousSecurityEvents", "activeSubscriptions", "expiredSubscriptions"] as const satisfies readonly (keyof AdminOverviewSnapshot["counts"])[];
+
 export interface AdminOverviewView {
-  counts: AdminOverviewSnapshot["counts"] & { totalStudents: number; activeStudents: number; publishedCourses: number; activeDevices: number; activeSessions: number; approvedRevenueMinor: number | null };
-  securityEvents: AuditEvent[];
-  paymentCoverage: "listed" | "unavailable";
+  brand: BrandFilter;
+  counts: Partial<Pick<AdminOverviewSnapshot["counts"], typeof overviewSnapshotFields[number]> & {
+    totalStudents: number;
+    activeStudents: number;
+    publishedCourses: number;
+    activeDevices: number;
+    activeSessions: number;
+  }>;
 }
 export type OperationalServerData = Partial<Pick<AdminV2Data, "students" | "devices" | "sessions" | "auditEvents" | "chapters" | "lessons" | "contentResources" | "payments">>;
 
@@ -68,21 +74,35 @@ export async function loadAdminContentData(courses:CourseRecord[]):Promise<Opera
   return{chapters,lessons,contentResources};
 }
 
-function countOverview(snapshots:AdminOverviewSnapshot[],students:AdminStudentListItem[],courses:CourseRecord[]):AdminOverviewView{
-  const counts=snapshots.reduce((acc,item)=>{for(const key of Object.keys(acc) as (keyof AdminOverviewSnapshot["counts"])[])acc[key]+=item.counts[key];return acc;},{pendingPaymentReviews:0,pendingRefunds:0,suspiciousSecurityEvents:0,activeSubscriptions:0,expiredSubscriptions:0,activeGrants:0,revokedGrants:0,contentAwaitingRelease:0,assessmentsAwaitingReview:0});
-  return{counts:{...counts,totalStudents:students.length,activeStudents:students.filter((student)=>student.status==="active").length,publishedCourses:courses.filter((course)=>course.status==="Published").length,activeDevices:students.reduce((sum,item)=>sum+item.activeDeviceCount,0),activeSessions:students.reduce((sum,item)=>sum+item.activeSessionCount,0),approvedRevenueMinor:null},securityEvents:[],paymentCoverage:"unavailable"};
-}
+export async function loadAdminOverviewData(
+  brand: BrandFilter,
+  courses: CourseRecord[],
+  scopedBrands?: readonly Pick<BrandAccess, "code" | "status">[],
+): Promise<{ data: OperationalServerData; overview: AdminOverviewView }> {
+  const loadSnapshots = async () => {
+    const brands = scopedBrands ?? await listBrandAccess();
+    const available = brands.filter((item) => (brand === "all" || item.code === brand) && item.status.toLowerCase() === "active");
+    return Promise.all(available.map((item) => getAdminOverview(item.code)));
+  };
+  const [studentResult, snapshotResult] = await Promise.allSettled([listAllAdminStudents(brand), loadSnapshots()]);
+  const counts: AdminOverviewView["counts"] = {
+    publishedCourses: courses.filter((course) => (brand === "all" || course.brand === brand) && course.status === "Published").length,
+  };
+  if (snapshotResult.status === "fulfilled" && snapshotResult.value.length) {
+    for (const key of overviewSnapshotFields) {
+      const values = snapshotResult.value.map((snapshot) => snapshot.counts?.[key]);
+      if (values.every(Number.isFinite)) counts[key] = values.reduce((total, value) => total + value, 0);
+    }
+  }
 
-export async function loadAdminOverviewData(brand:BrandFilter,courses:CourseRecord[],scopedBrands?:readonly Pick<BrandAccess,"id"|"code"|"name"|"status">[]):Promise<{data:OperationalServerData;overview:AdminOverviewView}>{
-  const [students,events,brands]=await Promise.all([listAllAdminStudents(brand),allSecurityEvents(brand),scopedBrands?Promise.resolve(scopedBrands):listBrandAccess()]);
-  const targetBrands=brand==="all"?(["medway","elite","nexus"] as const):([brand] as const);
-  const available=brands.filter((item)=>targetBrands.includes(item.code as never)&&item.status.toLowerCase()==="active");
-  const [snapshots,orderPages]=await Promise.all([Promise.all(available.map((item)=>getAdminOverview(item.code))),Promise.all(available.map((item)=>listSemesterOfferingOrders({brand:item.code})))]);
-  const orders=orderPages.flatMap((page)=>page.items);
-  const overview=countOverview(snapshots,students,courses);
-  overview.securityEvents=events;
-  const payments=orders.filter((item)=>item.status!=="cancelled").map((item)=>({id:item.orderId,orderId:item.orderId,subscriptionId:item.subscriptionId??"",brand:item.brandCode,studentIds:item.students?.map((student)=>student.studentProfileId)??[],planId:(item.capacity===1?"individual":item.capacity===3?"trio":"group") as "individual"|"trio"|"group",seatCount:item.capacity,amount:item.priceTotalMinor/100,currency:"EGP" as const,method:item.paymentMethod==="instapay"?"Other" as const:item.paymentMethod==="wallet"?"Wallet" as const:item.paymentMethod==="bank_transfer"?"Bank transfer" as const:item.paymentMethod==="cash"?"Cash" as const:"Other" as const,submittedAt:item.createdAt,status:item.status==="pending_review"?"Pending Verification" as const:item.status==="approved"?"Approved" as const:"Rejected" as const}));
-  return{data:{students:students.map(studentRecord),auditEvents:events,payments},overview};
+  const students = studentResult.status === "fulfilled" ? studentResult.value : undefined;
+  if (students) {
+    counts.totalStudents = students.length;
+    counts.activeStudents = students.filter((student) => student.status === "active").length;
+    counts.activeDevices = students.reduce((total, student) => total + student.activeDeviceCount, 0);
+    counts.activeSessions = students.reduce((total, student) => total + student.activeSessionCount, 0);
+  }
+  return { data: students ? { students: students.map(studentRecord) } : {}, overview: { brand, counts } };
 }
 
 export function securityBrandCode(student:AdminStudentListItem){return asBrand(student.platform?.platformCode);}

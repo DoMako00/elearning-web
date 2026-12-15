@@ -1,6 +1,6 @@
 import { useMemo, useState, type ComponentType } from "react";
 import { Activity, CircleAlert, Download, Laptop, LockKeyhole, Monitor, RotateCcw, Search, ShieldAlert, Smartphone, Tablet, UserRound, Users, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { AdminV2DomainStatus, useAdminV2 } from "../layout/AdminV2Layout";
 import { BrandBadge, ConfirmDialog, Drawer, StatusBadge } from "../shared/AdminV2Primitives";
 import { Pagination } from "../shared/AdminV2Table";
@@ -21,7 +21,15 @@ const formatSeen = (value: string) => {
 export function SecurityPage() {
   const { data, brand, refreshServerDomains, domainError } = useAdminV2();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<Tab>("devices");
+  const [params, setParams] = useSearchParams();
+  const requestedTab = params.get("tab");
+  const tab = requestedTab === "audit" || requestedTab === "flagged" ? requestedTab : "devices";
+  const setTab = (next: Tab) => setParams((current) => {
+    const updated = new URLSearchParams(current);
+    if (next === "devices") updated.delete("tab");
+    else updated.set("tab", next);
+    return updated;
+  }, { replace: true });
   const [selectedDeviceId, setSelectedDeviceId] = useState("");
   const [studentId, setStudentId] = useState("");
   const [confirm, setConfirm] = useState<{ title: string; detail: string; confirmLabel: string; run: () => void } | null>(null);
