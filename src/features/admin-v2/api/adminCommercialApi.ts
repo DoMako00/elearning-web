@@ -33,7 +33,7 @@ export interface CommercialStudent { studentProfileId: string; fullName: string;
 export interface SemesterOfferingOrder {
   orderId: string; status: ManualPaymentStatus; version: number; planCode: string; capacity: number;
   pricePerStudentMinor: number; priceTotalMinor: number; currency: string; paymentMethod: string;
-  paymentReference?: string | null; reviewReason?: string | null; createdAt: string; reviewedAt?: string | null;
+  paymentReference?: string | null; paymentEvidenceNote?: string | null; reviewReason?: string | null; createdAt: string; reviewedAt?: string | null;
   brandCode: BrandCode; semesterOfferingId: string; semesterOfferingCode: string; semesterOfferingTitle: string;
   institutionCode: string; academicLevelNumber: number; academicSemesterNumber: number;
   selectedStudentCount: number; students?: CommercialStudent[]; subscriptionId?: string | null; assignedSeatCount?: number;

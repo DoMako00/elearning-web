@@ -50,13 +50,14 @@ function cached<T>(key: string, ttlMs: number, load: () => Promise<T>): Promise<
 }
 export function clearAdminOperationsCache() { operationsCache.clear(); }
 
-export function listAllAdminStudents(brand: BrandFilter): Promise<AdminStudentListItem[]> {
+export function listAllAdminStudents(brand: BrandFilter, search?: string): Promise<AdminStudentListItem[]> {
+  if (search) return fetchAllAdminStudents(brand, search);
   return cached(`students|${brand}`, 30_000, () => fetchAllAdminStudents(brand));
 }
-async function fetchAllAdminStudents(brand: BrandFilter): Promise<AdminStudentListItem[]> {
+async function fetchAllAdminStudents(brand: BrandFilter, search?: string): Promise<AdminStudentListItem[]> {
   // `all` is a UI filter, not a persisted Brand code. Sending it to the API
   // incorrectly scopes the purchase wizard to a non-existent Brand.
-  const filters = brand === "all" ? {} : { brand };
+  const filters = { ...(brand === "all" ? {} : { brand }), search };
   const first = await listAdminStudents({ ...filters, page: 1, pageSize: 100 });
   const pages = Math.max(1, Math.ceil(first.pagination.totalItems / first.pagination.pageSize));
   const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, index) => listAdminStudents({ ...filters, page: index + 2, pageSize: 100 })));

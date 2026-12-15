@@ -25,8 +25,7 @@ import { AdminShellSkeleton } from "./AdminShellSkeleton";
 import { ContentApprovalsSkeleton } from "../../features/admin-v2/content/ContentApprovalsSkeleton";
 import { SupportSkeleton } from "../../features/admin-v2/SupportSkeleton";
 import { SecuritySkeleton } from "../../features/admin-v2/security/SecuritySkeleton";
-import { SubscriptionsSkeleton } from "../../features/admin-v2/subscriptions/SubscriptionsSkeleton";
-import { PaymentsSkeleton, StudentsSkeleton } from "../../features/admin-v2/shared/SplitViewSkeletons";
+import { OperationsSkeleton } from "../../features/admin-v2/shared/OperationsSkeleton";
 import { RolesSkeleton } from "../../features/admin-v2/roles/RolesSkeleton";
 import { InstructorsSkeleton } from "../../features/admin-v2/instructors/InstructorsSkeleton";
 import { CoursesSkeleton } from "../../features/admin-v2/courses/CoursesSkeleton";
@@ -140,15 +139,15 @@ export const RouteLoadingFallback: React.FC<RouteLoadingFallbackProps> = ({
 
       // 2f. Students and Payments
       if (pathname === "/admin/students") {
-        return <StudentsSkeleton />;
+        return <OperationsSkeleton route="students" />;
       }
       if (pathname === "/admin/payments") {
-        return <PaymentsSkeleton />;
+        return <OperationsSkeleton route="payments" />;
       }
 
       // 2g. Subscriptions
       if (pathname === "/admin/subscriptions") {
-        return <SubscriptionsSkeleton />;
+        return <OperationsSkeleton route="subscriptions" />;
       }
 
       // 2i. Content approvals and Support Inbox

@@ -1,1206 +1,238 @@
-import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { useSearchParams, useNavigate } from "react-router-dom";
-import {
-  Activity,
-  BookOpen,
-  CircleAlert,
-  Eye,
-  Laptop,
-  LockKeyhole,
-  Monitor,
-  Plus,
-  Search,
-  Smartphone,
-  Trash2,
-  UserRound,
-  Users,
-  X,
-  Copy,
-} from "lucide-react";
-import { useAdminV2 } from "../layout/AdminV2Layout";
-import {
-  BrandBadge,
-  Drawer,
-  FormActions,
-  StatusBadge,
-} from "../shared/AdminV2Primitives";
-import { AccountDeletionDialog, DeleteAccountButton, PendingAccountDeletions } from "../shared/AccountDeletion";
-import {
-  InspectorFields,
-  InspectorSection,
-  Pagination,
-  TableFrame,
-} from "../shared/AdminV2Table";
-import type {
-  BrandCode,
-  StudentDraft,
-  StudentRecord,
-} from "../types/adminV2.types";
-import { StudentForm } from "./StudentForm";
-import "../shared/admin-split-view.css";
-import { StudentsSkeleton } from "../shared/SplitViewSkeletons";
-import { listBrandAccess, listInstitutions, type AcademicInstitution, type BrandAccess } from "../api/adminAcademicApi";
-import {
-  bootstrapAdminStudentClaim,
-  createAdminStudent,
-  getAdminStudent,
-  resetAdminStudentClaim,
-  setAdminStudentStatus,
-  updateAdminStudent,
-  type AdminStudentDetail,
-  type AdminStudentListItem,
-} from "../api/adminStudentsApi";
+import { useDebouncedValue } from "@mantine/hooks";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Clock3, Copy, Plus, ShieldCheck, SlidersHorizontal, Trash2, UserRound, Users, UserX } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { extractApiErrorMessage } from "../../../app/api/client";
 import { clearAdminOperationsCache, listAllAdminStudents } from "../api/adminOperationsApi";
-import { toEnglishStudentName } from "../api/studentDisplay";
 import { getAdminEffectiveRole } from "../api/adminRolesApi";
+import { createAdminStudent, updateAdminStudent, type AdminStudentDetail, type AdminStudentListItem } from "../api/adminStudentsApi";
+import { toEnglishStudentName } from "../api/studentDisplay";
+import { brandName } from "../data/adminV2.defaults";
+import { useAdminV2 } from "../layout/AdminV2Layout";
+import { AccountDeletionDialog, PendingAccountDeletions } from "../shared/AccountDeletion";
+import { BrandBadge, FormActions, FormField, StatusBadge } from "../shared/AdminV2Primitives";
+import {
+  OperationIdentity, OperationMetric, OperationRowAction, OperationsDrawer, OperationsEmpty, OperationsFilters, OperationsList,
+  OperationsNotice, OperationsSearch, OperationsTable, useOperationsPagination, withOperationsParam,
+} from "../shared/OperationsWorkspace";
+import type { BrandCode } from "../types/adminV2.types";
+import { StudentDetails, studentBrand, studentStatusLabel, type StudentCredentials } from "./StudentDetails";
+import { StudentForm, type StudentFormValue } from "./StudentForm";
 
-const PAGE_SIZE = 8;
-type InspectorTab = "Profile" | "Access" | "Devices" | "Sessions";
-const tabs: InspectorTab[] = ["Profile", "Access", "Devices", "Sessions"];
+const statuses = [
+  { value: "all", label: "All students" }, { value: "active", label: "Active" }, { value: "pending", label: "Pending" },
+  { value: "suspended", label: "Suspended" }, { value: "disabled", label: "Inactive" },
+] as const;
+type StatusFilter = typeof statuses[number]["value"];
+type StudentTask = { kind: "create" } | { kind: "edit"; student: AdminStudentDetail } | { kind: "credentials"; credentials: StudentCredentials } | { kind: "delete"; id: string };
+const EMPTY_STUDENTS: AdminStudentListItem[] = [];
+
+const choices = (values: (string | null | undefined)[]) => [...new Set(values.filter((value): value is string => Boolean(value)))].sort();
+const semesterName = (student: AdminStudentListItem) => student.academicSemester ?? student.academicTermOrYear;
 
 export function StudentsPage() {
-  const { data: storeData, brand, globalSearch } = useAdminV2();
-  const effectiveRole = useQuery({ queryKey: ["admin", "effective-role"], queryFn: ({ signal }) => getAdminEffectiveRole(signal) });
-  const canDeleteAccounts = effectiveRole.data?.roleCodes.includes("platform_owner") === true;
+  const { brand, setBrand, globalSearch } = useAdminV2();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const [tab, setTab] = useState<InspectorTab>("Profile");
-  const [search, setSearch] = useState("");
-  const [brandFilter, setBrandFilter] = useState<"all" | BrandCode>("all");
-  const [level, setLevel] = useState("all");
-  const [status, setStatus] = useState("all");
-  const [institution, setInstitution] = useState("all");
-  const [semester, setSemester] = useState("all");
-  const [page, setPage] = useState(1);
-  const [selectedId, setSelectedId] = useState(searchParams.get("student") ?? "");
-  const [drawer, setDrawer] = useState<
-    "add" | "edit" | null
-  >(null);
-  const [notice, setNotice] = useState("");
-  const [studentFormError, setStudentFormError] = useState("");
-  const [showMore, setShowMore] = useState(false);
-  const [createdStudent, setCreatedStudent] = useState<{
-    student: StudentRecord;
-    setupCode: string;
-    setupExpiresAt: string | null;
-  } | null>(null);
-  const [remoteRows, setRemoteRows] = useState<StudentRecord[]>([]);
-  const [remoteDetail, setRemoteDetail] = useState<AdminStudentDetail | null>(
-    null,
-  );
-  const [studentBrandOptions, setStudentBrandOptions] = useState<BrandAccess[]>([]);
-  const [studentInstitutionOptions, setStudentInstitutionOptions] = useState<AcademicInstitution[]>([]);
-  const [studentPlacementOptionsLoading, setStudentPlacementOptionsLoading] = useState(false);
-  const [studentPlacementOptionsError, setStudentPlacementOptionsError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState("");
-  const [mutationPending, setMutationPending] = useState(false);
-  const [deletionTarget, setDeletionTarget] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const client = useQueryClient();
+  const [search, setSearch] = useState<string | null>(null);
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [institution, setInstitution] = useState("");
+  const [level, setLevel] = useState("");
+  const [semester, setSemester] = useState("");
+  const [showFilters, setShowFilters] = useState(false);
+  const [task, setTask] = useState<StudentTask | null>(null);
+  const [notice, setNotice] = useState<{ message: string; studentId?: string }>();
+  const [formError, setFormError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [deletionRefresh, setDeletionRefresh] = useState(0);
-  const mapStudent = (item: AdminStudentListItem): StudentRecord => ({
-    id: item.id,
-    accountIdentifier: "—",
-    fullName: item.displayName ?? "Unnamed Student",
-    email: item.emailMasked ?? "",
-    phone: item.phoneMasked ?? "",
-    brand: (() => {
-      const code = item.platform?.platformCode;
-      if (code === "medway" || code === "elite" || code === "nexus") return code;
-      throw new Error("The server returned a Student without a valid Brand.");
-    })(),
-    institution: item.academicInstitution?.trim() || "—",
-    academicInstitutionId: item.academicInstitutionId,
-    academicLevel: item.academicLevel ?? "—",
-    academicLevelId: item.academicLevelId,
-    semester: item.academicSemester ?? item.academicTermOrYear ?? "—",
-    academicSemesterId: item.academicSemesterId,
-    program: "",
-    activeDeviceCount: item.activeDeviceCount,
-    claimStatus: item.claimStatus,
-    claimBootstrapRequired: item.claimBootstrapRequired,
-    status:
-      item.status === "suspended"
-        ? "Suspended"
-        : item.status === "active"
-          ? "Active"
-          : item.status === "disabled"
-            ? "Inactive"
-            : "Pending",
-    createdAt: item.createdAt,
-    lastActivity: item.lastSeenAt
-      ? new Date(item.lastSeenAt).toLocaleString()
-      : "Never",
+
+  const selectedId = params.get("student");
+  const searchText = search ?? globalSearch;
+  const term = searchText.trim();
+  const [serverTerm] = useDebouncedValue(term, 275);
+  const list = useQuery({ queryKey: ["admin", "students", "list", brand], queryFn: () => listAllAdminStudents(brand), retry: false });
+  const searchResults = useQuery({
+    queryKey: ["admin", "students", "search", brand, serverTerm],
+    queryFn: () => listAllAdminStudents(brand, serverTerm),
+    enabled: Boolean(serverTerm) && serverTerm === term,
+    retry: false,
   });
-  const reload = async () => {
-    setLoading(true);
-    setLoadError("");
-    try {
-      const result = await listAllAdminStudents(brand);
-      setRemoteRows(result.map(mapStudent));
-    } catch (error) {
-      setRemoteRows([]);
-      setLoadError(
-        error instanceof Error ? error.message : "Unable to load Students.",
-      );
-    } finally {
-      setLoading(false);
+  const effectiveRole = useQuery({ queryKey: ["admin", "effective-role"], queryFn: ({ signal }) => getAdminEffectiveRole(signal) });
+  const canDelete = effectiveRole.data?.roleCodes.includes("platform_owner") === true;
+  const students = list.data ?? EMPTY_STUDENTS;
+  const searchPending = Boolean(term) && (serverTerm !== term || searchResults.isLoading);
+  const rows = useMemo(() => {
+    const query = term.toLocaleLowerCase();
+    const matches = new Map<string, AdminStudentListItem>();
+    for (const student of students) {
+      if (!query || [student.displayName, student.emailMasked, student.id].some((value) => value?.toLocaleLowerCase().includes(query))) matches.set(student.id, student);
     }
+    if (query && term === serverTerm) searchResults.data?.forEach((student) => matches.set(student.id, student));
+    return [...matches.values()].filter((student) => (
+      (brand === "all" || !studentBrand(student) || studentBrand(student) === brand)
+      && (status === "all" || status === student.status)
+      && (!institution || institution === student.academicInstitution)
+      && (!level || level === student.academicLevel)
+      && (!semester || semester === semesterName(student))
+    )).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  }, [brand, institution, level, searchResults.data, semester, serverTerm, status, students, term]);
+  const pagination = useOperationsPagination(rows.length, JSON.stringify([brand, term, status, institution, level, semester]));
+  const pageStart = (pagination.page - 1) * pagination.pageSize;
+  const visible = rows.slice(pageStart, pageStart + pagination.pageSize);
+  const filtersActive = Boolean(term || status !== "all" || institution || level || semester);
+  const extraCount = [institution, level, semester].filter(Boolean).length;
+  const clearFilters = () => { setSearch(""); setStatus("all"); setInstitution(""); setLevel(""); setSemester(""); };
+  const selectStudent = (id?: string) => setParams((current) => withOperationsParam(current, "student", id), { replace: true });
+  const beginCreate = () => { setFormError(""); setTask({ kind: "create" }); };
+  const purchase = (id: string, studentScope?: BrandCode) => {
+    if (brand !== "all" && studentScope && brand !== studentScope) setBrand(studentScope);
+    navigate(`/admin/subscriptions?startPurchase=1&purchaseStudent=${encodeURIComponent(id)}`);
   };
-  useEffect(() => {
-    void reload();
-  }, [brand]);
-  useEffect(() => {
-    let current = true;
-    setStudentPlacementOptionsLoading(true);
-    setStudentPlacementOptionsError("");
-    void Promise.all([listBrandAccess(), listInstitutions()])
-      .then(([brands, institutions]) => {
-        if (!current) return;
-        setStudentBrandOptions(brands);
-        setStudentInstitutionOptions(institutions);
-      })
-      .catch((error: unknown) => {
-        if (!current) return;
-        setStudentBrandOptions([]);
-        setStudentInstitutionOptions([]);
-        setStudentPlacementOptionsError(error instanceof Error ? error.message : "Brand and academic placement options could not be loaded.");
-      })
-      .finally(() => { if (current) setStudentPlacementOptionsLoading(false); });
-    return () => { current = false; };
-  }, []);
-  useEffect(() => {
-    if (!remoteRows.length) {
-      if (!loading && selectedId) setSelectedId("");
-      return;
-    }
-    if (selectedId && remoteRows.some((item) => item.id === selectedId)) return;
-    const requestedId = searchParams.get("student");
-    setSelectedId(remoteRows.find((item) => item.id === requestedId)?.id ?? remoteRows[0].id);
-  }, [remoteRows, selectedId, searchParams, loading]);
-  useEffect(() => {
-    let current = true;
-    const selectedRow = remoteRows.find((item) => item.id === selectedId);
-    setRemoteDetail(null);
-    setDetailError("");
-    if (!selectedRow) { setDetailLoading(false); return () => { current = false; }; }
-    setDetailLoading(true);
-    void getAdminStudent(selectedId, selectedRow.brand)
-      .then((detail) => { if (current) setRemoteDetail(detail); })
-      .catch((error: unknown) => { if (current) setDetailError(error instanceof Error ? error.message : "Student details could not be loaded."); })
-      .finally(() => { if (current) setDetailLoading(false); });
-    return () => { current = false; };
-  }, [selectedId, remoteRows]);
-  const data = useMemo(() => {
-    const detail = remoteDetail?.id === selectedId ? remoteDetail : null;
-    return {
-      ...storeData,
-      students: remoteRows,
-      courses: [] as typeof storeData.courses,
-      plans: [] as typeof storeData.plans,
-      subscriptions: [] as typeof storeData.subscriptions,
-      payments: [] as typeof storeData.payments,
-      enrollments: [] as typeof storeData.enrollments,
-      devices: (detail?.devices ?? []).map((device) => ({
-        id: device.id,
-        studentId: detail?.id ?? "",
-        name: device.platform ?? "Registered device",
-        category:
-          device.slot === "mobile"
-            ? ("Mobile" as const)
-            : ("Additional device" as const),
-        type:
-          device.slot === "mobile"
-            ? ("Phone" as const)
-            : ("PC / laptop" as const),
-        platform: device.platform ?? "—",
-        browser: device.browser ?? "—",
-        firstSeen: new Date(device.firstSeenAt).toLocaleString(),
-        lastSeen: new Date(device.lastSeenAt).toLocaleString(),
-        status: device.revokedAt ? ("Revoked" as const) : ("Active" as const),
-      })),
-      sessions: (detail?.sessions ?? []).map((session) => ({
-        id: session.id,
-        studentId: detail?.id ?? "",
-        deviceId: session.deviceId ?? "",
-        device: "Backend session",
-        platform: "—",
-        browser: "—",
-        created: new Date(session.createdAt).toLocaleString(),
-        lastActivity: new Date(session.lastSeenAt).toLocaleString(),
-        status:
-          session.revokedAt || (session.expiresAt && Date.parse(session.expiresAt) <= Date.now())
-            ? ("Revoked" as const)
-            : ("Active" as const),
-      })),
-    };
-  }, [storeData, remoteRows, remoteDetail, selectedId]);
-  const query = (search || globalSearch).toLowerCase();
-  const institutionFilterValues = useMemo(() => [...new Set(data.students.map((item) => item.institution).filter(Boolean))].sort(), [data.students]);
-  const semesterFilterValues = useMemo(() => [...new Set(data.students.map((item) => item.semester).filter((item) => item && item !== "—"))].sort(), [data.students]);
-  const rows = useMemo(
-    () =>
-      data.students.filter(
-        (student) =>
-          (brand === "all" || student.brand === brand) &&
-          (brandFilter === "all" || student.brand === brandFilter) &&
-          (level === "all" || student.academicLevel === level) &&
-          (status === "all" ||
-            student.status.toLowerCase().replaceAll(" ", "_") === status) &&
-          (institution === "all" || student.institution === institution) &&
-          (semester === "all" || student.semester === semester) &&
-          (!query ||
-            `${student.fullName} ${student.accountIdentifier} ${student.email}`
-              .toLowerCase()
-              .includes(query)),
-      ),
-    [
-      brand,
-      brandFilter,
-      data.students,
-      institution,
-      level,
-      query,
-      semester,
-      status,
-    ],
-  );
-  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const visible = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const selected =
-    rows.find((student) => student.id === selectedId) ??
-    data.students.find((student) => student.id === selectedId) ??
-    rows[0];
-  const selectedDevices = selected
-    ? data.devices.filter((device) => device.studentId === selected.id)
-    : [];
-  const selectedSessions = selected
-    ? data.sessions.filter((session) => session.studentId === selected.id)
-    : [];
-  const activeDevices = selectedDevices.filter(
-    (device) => device.status === "Active",
-  );
-  const selectedAccess = selected && remoteDetail?.id === selected.id ? remoteDetail.access : undefined;
-  const setAccountStatus = async (
-    studentId: string,
-    next: StudentRecord["status"],
-  ) => {
-    setMutationPending(true);
-    setNotice("");
-    try {
-      await setAdminStudentStatus(
-        studentId,
-        next === "Suspended" ? "suspended" : "active",
-        next === "Suspended"
-          ? "Suspended by an authorized Admin."
-          : "Restored by an authorized Admin.",
-      );
-      clearAdminOperationsCache(); await reload();
-      setNotice(
-        next === "Suspended" ? "Student suspended." : "Student restored.",
-      );
-    } catch (error) {
-      setNotice(
-        error instanceof Error
-          ? error.message
-          : "Unable to update Student status.",
-      );
-    } finally {
-      setMutationPending(false);
-    }
+  const refresh = () => {
+    clearAdminOperationsCache();
+    void client.invalidateQueries({ queryKey: ["admin", "students"] });
   };
 
-  const saveStudent = async (draft: StudentDraft) => {
-    setMutationPending(true);
-    setStudentFormError("");
+  const saveStudent = async (value: StudentFormValue) => {
+    if (saving) return;
+    setSaving(true);
+    setFormError("");
+    setNotice(undefined);
     try {
-      if (drawer === "edit" && selected) {
-        const result = await updateAdminStudent(selected.id, {
-          fullName: draft.fullName,
-          phone: draft.phone || undefined,
-          ...(draft.accountIdentifier.trim() ? { studentCode: draft.accountIdentifier.trim() } : {}),
-          academicInstitutionId: draft.academicInstitutionId,
-          academicLevelId: draft.academicLevelId,
-          academicSemesterId: draft.academicSemesterId,
-          expectedVersion: remoteDetail?.version ?? 1,
-        });
-        setRemoteDetail(result);
-        setDrawer(null);
-        clearAdminOperationsCache(); await reload();
-        return;
+      if (value.kind === "edit") {
+        await updateAdminStudent(value.id, value.input);
+        setTask(null);
+        setNotice({ message: "Student profile updated.", studentId: value.id });
+      } else {
+        const result = await createAdminStudent(value.input);
+        setTask({ kind: "credentials", credentials: {
+          ...result, id: result.studentProfileId, name: toEnglishStudentName(value.input.fullName), brand: value.input.brandCode, created: true,
+        } });
       }
-      const result = await createAdminStudent({
-        fullName: draft.fullName,
-        ...(draft.phone?.trim() ? { phone: draft.phone.trim() } : {}),
-        brandCode: draft.brand,
-        academicInstitutionCode: draft.academicInstitutionCode,
-        academicLevelNumber: draft.academicLevelNumber,
-        academicSemesterNumber: draft.academicSemesterNumber,
-        studentCode: draft.accountIdentifier || undefined,
-        programLabel: draft.program || undefined,
-      });
-      setSelectedId(result.studentProfileId);
-      setPage(1);
-      setDrawer(null);
-      setCreatedStudent({
-        student: {
-          id: result.studentProfileId,
-          accountIdentifier: result.accountIdentifier,
-          setupCode: result.setupCode,
-          fullName: toEnglishStudentName(draft.fullName),
-          email: "",
-          phone: draft.phone,
-          brand: draft.brand,
-          institution: draft.institution,
-          academicLevel: draft.academicLevel,
-          semester: draft.semester,
-          program: draft.program,
-          status: "Pending Payment",
-          createdAt: "Just now",
-          lastActivity: "Never",
-        },
-        setupCode: result.setupCode,
-        setupExpiresAt: result.setupExpiresAt,
-      });
-      clearAdminOperationsCache(); await reload();
-    } catch (error) {
-      setStudentFormError(
-        error instanceof Error ? error.message : "Unable to save Student.",
-      );
+      refresh();
+    } catch (cause) {
+      setFormError(extractApiErrorMessage(cause, "The student profile could not be saved."));
     } finally {
-      setMutationPending(false);
+      setSaving(false);
     }
   };
-  const resetClaim = async () => {
-    if (!selected) return;
-    setMutationPending(true);
-    setNotice("");
-    try {
-      const reason = selected.claimBootstrapRequired
-        ? "Initial setup credential issued by an authorized Admin."
-        : "Setup credential reset by an authorized Admin.";
-      const result = selected.claimBootstrapRequired
-        ? await bootstrapAdminStudentClaim(selected.id, reason, selected.brand)
-        : await resetAdminStudentClaim(selected.id, reason, selected.brand);
-      setCreatedStudent({
-        student: { ...selected, accountIdentifier: result.accountIdentifier },
-        setupCode: result.setupCode,
-        setupExpiresAt: result.setupExpiresAt,
-      });
-      setNotice("A new setup credential has been issued.");
-      clearAdminOperationsCache(); await reload();
-    } catch (error) {
-      setNotice(
-        error instanceof Error
-          ? error.message
-          : "Unable to reset the setup credential.",
-      );
-    } finally {
-      setMutationPending(false);
-    }
-  };
-  const copyText = async (value: string) => {
-    await navigator.clipboard?.writeText(value);
-    setNotice("Copied to clipboard.");
-  };
-  const openSubscription = () => {
-    navigate("/admin/subscriptions");
-  };
-  const createPurchase = (studentId: string) => {
-    navigate(`/admin/subscriptions?startPurchase=1&purchaseStudent=${encodeURIComponent(studentId)}`);
-  };
 
-  const activeStudents = data.students.filter(
-    (student) => student.status === "Active",
-  ).length;
-  const pendingStudents = data.students.filter(
-    (student) => student.status === "Pending" || student.status === "Pending Payment",
-  ).length;
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
-  const nextMonthStart = new Date(monthStart);
-  nextMonthStart.setMonth(nextMonthStart.getMonth() + 1);
-  const thisMonth = data.students.filter((student) => {
-    const createdAt = Date.parse(student.createdAt);
-    return Number.isFinite(createdAt) && createdAt >= monthStart.getTime() && createdAt < nextMonthStart.getTime();
-  }).length;
-  const activeShare = data.students.length
-    ? Math.round((activeStudents / data.students.length) * 100)
-    : 0;
-  const pendingShare = data.students.length
-    ? Math.round((pendingStudents / data.students.length) * 100)
-    : 0;
-  const newStudentShare = data.students.length
-    ? Math.round((thisMonth / data.students.length) * 100)
-    : 0;
+  const addButton = <button type="button" className="admin-v2__button is-primary" data-admin-guide-target="students-add" onClick={beginCreate}><Plus size={17} aria-hidden="true" /> Add student</button>;
+  const count = (value: AdminStudentListItem["status"]) => list.data ? students.filter((student) => student.status === value).length.toLocaleString() : "—";
 
-  if (loading && !remoteRows.length) return <StudentsSkeleton />;
-  return (
-    <section className="admin-v2__page admin-v2__students">
-      {(loading || loadError) && (
-        <div
-          className="admin-v2__inline-notice"
-          role={loadError ? "alert" : "status"}
-        >
-          {loading ? "Loading Students…" : loadError}
-        </div>
-      )}
-      {studentPlacementOptionsError && (
-        <div className="admin-v2__inline-notice" role="alert">
-          Brand and academic placement options could not be loaded: {studentPlacementOptionsError}
-        </div>
-      )}
-      {canDeleteAccounts && <PendingAccountDeletions refreshKey={deletionRefresh} />}
-      <div className="admin-v2__metrics admin-v2__student-metrics" data-admin-guide-target="students-metrics">
-        <Stat
-          icon={Users}
-          label="Total students"
-          value={String(data.students.length)}
-          note={brand === "all" ? "All brands" : brandLabel(brand)}
-          progress={100}
-        />
-        <Stat
-          icon={UserRound}
-          label="Active"
-          value={String(activeStudents)}
-          note={`${activeShare}% of students`}
-          progress={activeShare}
-        />
-        <Stat
-          icon={BookOpen}
-          label="Pending"
-          value={String(pendingStudents)}
-          note="Awaiting payment or setup"
-          progress={pendingShare}
-        />
-        <Stat
-          icon={Activity}
-          label="New This Month"
-          value={String(thisMonth)}
-          note="Created this month"
-          progress={newStudentShare}
-        />
-      </div>
-      <div className="admin-v2__workgrid has-inspector">
-        <TableFrame
-          title="Students"
-          count={`${rows.length} students`}
-          toolbar={
-            <div className="admin-v2__table-tools admin-v2__student-tools" data-admin-guide-target="students-tools">
-              <label className="admin-v2__search">
-                <Search size={15} />
-                <input
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Search students..."
-                  aria-label="Search students"
-                />
-              </label>
-              <select
-                aria-label="Brand"
-                value={brandFilter}
-                disabled={!studentBrandOptions.length}
-                onChange={(event) => {
-                  setBrandFilter(event.target.value as "all" | BrandCode);
-                  setPage(1);
-                }}
-              >
-                <option value="all">All brands</option>
-                {studentBrandOptions
-                  .filter((item) => item.status.toLowerCase() === "active")
-                  .map((item) => (
-                    <option key={item.id} value={item.code}>
-                      {item.name}
-                    </option>
-                  ))}
-              </select>
-              <select
-                aria-label="Academic level"
-                value={level}
-                onChange={(event) => {
-                  setLevel(event.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="all">All levels</option>
-                {[
-                  ...new Set(data.students.map((item) => item.academicLevel)),
-                ].map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
-              <select
-                aria-label="Student status"
-                value={status}
-                onChange={(event) => {
-                  setStatus(event.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="all">All statuses</option>
-                <option value="active">Active</option>
-                <option value="pending_payment">Pending Payment</option>
-                <option value="payment_rejected">Payment Rejected</option>
-                <option value="suspended">Suspended</option>
-                <option value="inactive">Inactive</option>
-              </select>
-              <button
-                className="admin-v2__button"
-                onClick={() => setShowMore((value) => !value)}
-              >
-                More filters
-              </button>
-              <button
-                disabled={mutationPending}
-                className="admin-v2__button is-primary"
-                onClick={() => setDrawer("add")}
-              >
-                <Plus size={15} /> Add Student
-              </button>
-            </div>
-          }
-          footer={
-            <Pagination
-              page={page}
-              pageCount={pageCount}
-              total={rows.length}
-              pageSize={PAGE_SIZE}
-              onPageChange={setPage}
-            />
-          }
-        >
-          {showMore && (
-            <div className="admin-v2__more-filters">
-              <select
-                aria-label="Institution"
-                value={institution}
-                onChange={(event) => {
-                  setInstitution(event.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="all">All institutions</option>
-                {institutionFilterValues.map((item) => <option key={item}>{item}</option>)}
-              </select>
-              <select
-                aria-label="Semester"
-                value={semester}
-                onChange={(event) => {
-                  setSemester(event.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="all">All semesters</option>
-                {semesterFilterValues.map((item) => <option key={item}>{item}</option>)}
-              </select>
-              <button
-                onClick={() => {
-                  setSearch("");
-                  setBrandFilter("all");
-                  setLevel("all");
-                  setStatus("all");
-                  setInstitution("all");
-                  setSemester("all");
-                  setPage(1);
-                }}
-              >
-                Clear
-              </button>
-            </div>
-          )}
-          <table data-admin-guide-target="students-table" className="admin-v2__table admin-v2__student-table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Brand</th>
-                <th>Academic level</th>
-                <th>Semester</th>
-                <th>Status</th>
-                <th>Devices</th>
-                <th>Last activity</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((student) => {
-                const deviceCount = student.activeDeviceCount;
-                return (
-                  <tr
-                    key={student.id}
-                    className={selected?.id === student.id ? "is-selected" : ""}
-                    onClick={() => {
-                      setSelectedId(student.id);
-                      setTab("Profile");
-                    }}
-                  >
-                    <td>
-                      <span className="admin-v2__student-cell">
-                        <i>
-                          {student.fullName
-                            .split(" ")
-                            .map((part) => part[0])
-                            .join("")
-                            .slice(0, 2)}
-                        </i>
-                        <b>
-                          {student.fullName}
-                          {student.email && <small>{student.email}</small>}
-                        </b>
-                      </span>
-                    </td>
-                    <td>
-                      <BrandBadge brand={student.brand} />
-                    </td>
-                    <td>{student.academicLevel}</td>
-                    <td>{student.semester}</td>
-                    <td>
-                      <StudentStatus status={student.status} />
-                    </td>
-                    <td>
-                      <span className="admin-v2__device-count">
-                        <Monitor size={13} />
-                        {deviceCount ?? "—"}/2
-                      </span>
-                    </td>
-                    <td>{student.lastActivity}</td>
-                    <td>
-                      <button
-                        type="button"
-                        className="admin-v2__view-student"
-                        aria-label={`View student ${student.fullName}`}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setSelectedId(student.id);
-                          setTab("Profile");
-                        }}
-                      >
-                        <Eye size={13} />
-                        View
-                      </button>
-                      {canDeleteAccounts && <button
-                        type="button"
-                        className="admin-v2__row-menu"
-                        title={`Delete ${student.fullName}`}
-                        aria-label={`Delete student ${student.fullName}`}
-                        disabled={mutationPending}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setDeletionTarget(student.id);
-                        }}
-                      ><Trash2 size={14} /></button>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {!visible.length && (
-            <div className="admin-v2__empty">
-              No students match these filters.
-            </div>
-          )}
-        </TableFrame>
-        {selected && (
-          <aside data-admin-guide-target="students-inspector" className="admin-v2__inspector admin-v2__student-inspector">
-            <header className="admin-v2__student-head">
-              <div className="admin-v2__student-avatar">
-                {selected.fullName
-                  .split(" ")
-                  .map((part) => part[0])
-                  .join("")
-                  .slice(0, 2)}
-              </div>
-              <div>
-                <h2>{selected.fullName}</h2>
-                <p>{selected.email || "No email on record"}</p>
-              </div>
-              <StudentStatus status={selected.status} />
-            </header>
-            <nav data-admin-guide-target="students-tabs" className="admin-v2__tabs" aria-label="Student details">
-              {tabs.map((item) => (
-                <button
-                  type="button"
-                  key={item}
-                  className={tab === item ? "is-active" : ""}
-                  aria-selected={tab === item}
-                  onClick={() => setTab(item)}
-                >
-                  {item}
-                </button>
-              ))}
-            </nav>
-            <div className="admin-v2__inspector-content">
-              {tab === "Profile" && (
-                <>
-                  <InspectorSection
-                    title="Student profile"
-                    action={
-                      <button
-                        className="admin-v2__text-button"
-                        onClick={() => {
-                          setStudentFormError("");
-                          setDrawer("edit");
-                        }}
-                      >
-                        Edit
-                      </button>
-                    }
-                  >
-                    <InspectorFields
-                      fields={[
-                        ["Full name", selected.fullName],
-                        ...(selected.accountIdentifier && selected.accountIdentifier !== "—" ? [["Account identifier", selected.accountIdentifier] as [string, string]] : []),
-                        ["Gmail / email", selected.email || "Not connected"],
-                        ["Brand", <BrandBadge brand={selected.brand} />],
-                        ["Institution", selected.institution],
-                        ["Academic level", selected.academicLevel],
-                        ["Semester", selected.semester],
-                        ["Program", selected.program || "Not set"],
-                        [
-                          "Account status",
-                          <StudentStatus status={selected.status} />,
-                        ],
-                      ]}
-                    />
-                  </InspectorSection>
-                  <InspectorSection title="Quick actions">
-                    <div className="admin-v2__quick-actions" data-admin-guide-target="students-actions">
-                      <button
-                        disabled={mutationPending}
-                        className={
-                          selected.status === "Suspended" ? "" : "is-danger"
-                        }
-                        onClick={() =>
-                          void setAccountStatus(
-                            selected.id,
-                            selected.status === "Suspended"
-                              ? "Active"
-                              : "Suspended",
-                          )
-                        }
-                      >
-                        <LockKeyhole size={14} />
-                        {selected.status === "Suspended"
-                          ? "Restore account"
-                          : "Suspend account"}
-                      </button>
-                      {canDeleteAccounts && <DeleteAccountButton onClick={() => setDeletionTarget(selected.id)} disabled={mutationPending}>
-                        Delete permanently
-                      </DeleteAccountButton>}
-                      {(selected.claimBootstrapRequired || selected.claimStatus === "unclaimed" || selected.claimStatus === "setup_expired" || selected.claimStatus === "locked") && (
-                        <button
-                          disabled={mutationPending}
-                          onClick={() => void resetClaim()}
-                        >
-                          <Copy size={14} /> {selected.claimBootstrapRequired ? "Issue setup code" : "Reset setup code"}
-                        </button>
-                      )}
-                      {import.meta.env.DEV && (
-                        <button
-                          title="Isolated demo data only; this is not the selected Student account."
-                          onClick={() => navigate("/student-preview")}
-                        >
-                          <UserRound size={14} />
-                          Demo preview
-                        </button>
-                      )}
-                    </div>
-                  </InspectorSection>
-                  <InspectorSection title="Activity summary">
-                    <InspectorFields
-                      fields={[
-                        ["Last activity", selected.lastActivity],
-                        [
-                          "Active sessions",
-                          detailLoading ? "Loading…" : detailError ? "—" : selectedSessions.filter(
-                            (session) => session.status === "Active",
-                          ).length,
-                        ],
-                        ["Registered devices", detailLoading ? "Loading…" : detailError ? "—" : `${activeDevices.length} / 2`],
-                        [
-                          "Active access grants",
-                          detailLoading ? "Loading…" : (selectedAccess?.activeGrantCount ?? "—"),
-                        ],
-                      ]}
-                    />
-                  </InspectorSection>
-                </>
-              )}
-              {tab === "Access" && (
-                <div className="admin-v2__student-access">
-                  <InspectorSection
-                    title="Subscription / plan summary"
-                    action={
-                      <div className="admin-v2__student-purchase-actions">
-                        <button className="admin-v2__text-button" onClick={openSubscription}>Open subscriptions</button>
-                        <button className="admin-v2__text-button" onClick={() => createPurchase(selected.id)}>Create purchase</button>
-                      </div>
-                    }
-                  >
-                    <InspectorFields
-                      fields={[
-                        ["Active owner subscriptions", detailLoading ? "Loading…" : (selectedAccess?.activeSubscriptionCount ?? "—")],
-                        ["Active access grants", detailLoading ? "Loading…" : (selectedAccess?.activeGrantCount ?? "—")],
-                        ["Enrollment records", detailLoading ? "Loading…" : (selectedAccess?.enrollmentCount ?? "—")],
-                        ["Expired grants", detailLoading ? "Loading…" : (selectedAccess?.expiredGrantCount ?? "—")],
-                        ["Revoked grants", detailLoading ? "Loading…" : (selectedAccess?.revokedGrantCount ?? "—")],
-                      ]}
-                    />
-                    {detailError && (
-                      <p className="admin-v2__access-block" role="alert">
-                        <CircleAlert size={14} />
-                        {detailError}
-                      </p>
-                    )}
-                    <p className="admin-v2__source-note">Enrollment counts are informational; access is authorized by the active Subscription Seat and AccessGrant.</p>
-                  </InspectorSection>
-                  <InspectorSection title="Academic placement">
-                    <InspectorFields
-                      fields={[
-                        ["Institution", selected.institution],
-                        ["Brand", <BrandBadge brand={selected.brand} />],
-                        ["Level", selected.academicLevel],
-                        ["Semester", selected.semester],
-                        ["Program", selected.program || "Not set"],
-                      ]}
-                    />
-                  </InspectorSection>
-                  <InspectorSection
-                    title="Accessible courses"
-                    >
-                    <div className="admin-v2__access-list">
-                      {detailLoading ? (
-                        <p className="admin-v2__empty-inline" role="status">Loading access summary…</p>
-                      ) : detailError ? (
-                        <p className="admin-v2__empty-inline" role="alert">Access summary could not be loaded.</p>
-                      ) : selectedAccess?.activeGrantCount ? (
-                        <p className="admin-v2__empty-inline">
-                          {selectedAccess.activeGrantCount} active AccessGrant{selectedAccess.activeGrantCount === 1 ? "" : "s"} recorded. Course-level access is managed through the Subscription and Seat records.
-                        </p>
-                      ) : (
-                        <p className="admin-v2__empty-inline">
-                          {selectedAccess ? "No active AccessGrants are recorded." : "Access summary is unavailable."}
-                        </p>
-                      )}
-                    </div>
-                  </InspectorSection>
-                  <p className="admin-v2__source-note">
-                    Enrollment records academic participation. Protected access is determined by the active Subscription Seat and AccessGrant.
-                  </p>
-                </div>
-              )}
-              {tab === "Devices" && (
-                <>
-                  <InspectorSection title="Registered devices">
-                    <div className="admin-v2__slot-summary">
-                      <strong>{detailLoading ? "Loading device slots…" : detailError ? "Device data unavailable" : `${activeDevices.length} of 2 slots used`}</strong>
-                      <div>
-                        <span
-                          className={
-                            activeDevices.some(
-                              (item) => item.category === "Mobile",
-                            )
-                              ? "is-filled"
-                              : ""
-                          }
-                        >
-                          <Smartphone size={14} />
-                          Mobile
-                        </span>
-                        <span
-                          className={
-                            activeDevices.some(
-                              (item) => item.category === "Additional device",
-                            )
-                              ? "is-filled"
-                              : ""
-                          }
-                        >
-                          <Laptop size={14} />
-                          Additional
-                        </span>
-                      </div>
-                      <small>1 mobile + 1 PC, laptop, or tablet</small>
-                    </div>
-                    <div className="admin-v2__device-list">
-                      {detailLoading ? (
-                        <p className="admin-v2__empty-inline" role="status">Loading registered devices…</p>
-                      ) : detailError ? (
-                        <p className="admin-v2__empty-inline" role="alert">Device details could not be loaded.</p>
-                      ) : selectedDevices.map((device) => (
-                        <article
-                          key={device.id}
-                          className={
-                            device.status !== "Active" ? "is-inactive" : ""
-                          }
-                        >
-                          <span className="admin-v2__device-icon">
-                            {device.type === "Phone" ? (
-                              <Smartphone size={18} />
-                            ) : (
-                              <Laptop size={18} />
-                            )}
-                          </span>
-                          <div className="admin-v2__device-copy">
-                            <strong>{device.name}</strong>
-                            <small>
-                              {device.category} · {device.platform} ·{" "}
-                              {device.browser}
-                            </small>
-                            <small>
-                              First seen {device.firstSeen} · Last seen{" "}
-                              {device.lastSeen}
-                            </small>
-                          </div>
-                          <StatusBadge status={device.status} />
-                        </article>
-                      ))}
-                      {!detailLoading && !detailError && !selectedDevices.length && (
-                        <p className="admin-v2__empty-inline">
-                          No registered devices.
-                        </p>
-                      )}
-                    </div>
-                  </InspectorSection>
-                </>
-              )}
-              {tab === "Sessions" && (
-                <>
-                  <InspectorSection
-                    title="Sessions"
-                    action={
-                      <span className="admin-v2__source-note">Read-only</span>
-                    }
-                  >
-                    <div className="admin-v2__session-list">
-                      {detailLoading ? (
-                        <p className="admin-v2__empty-inline" role="status">Loading sessions…</p>
-                      ) : detailError ? (
-                        <p className="admin-v2__empty-inline" role="alert">Session details could not be loaded.</p>
-                      ) : selectedSessions.map((session) => (
-                        <article key={session.id}>
-                          <span className="admin-v2__device-icon">
-                            <Monitor size={17} />
-                          </span>
-                          <div>
-                            <strong>{session.device}</strong>
-                            <small>
-                              {session.platform} · {session.browser}
-                            </small>
-                            <small>
-                              Created {session.created} · Active{" "}
-                              {session.lastActivity}
-                            </small>
-                          </div>
-                          <StatusBadge status={session.status} />
-                        </article>
-                      ))}
-                      {!detailLoading && !detailError && !selectedSessions.length && (
-                        <p className="admin-v2__empty-inline">
-                          No sessions recorded.
-                        </p>
-                      )}
-                    </div>
-                  </InspectorSection>
-                  <div className="admin-v2__session-note">
-                    <CircleAlert size={14} />
-                    Devices are registered hardware records. Sessions represent
-                    separate sign-ins.
-                  </div>
-                </>
-              )}
-            </div>
-            {notice && (
-              <div className="admin-v2__inline-notice" role="status">
-                <button aria-label="Dismiss" onClick={() => setNotice("")}>
-                  <X size={12} />
-                </button>
-                {notice}
-              </div>
-            )}
-          </aside>
-        )}
-      </div>
-      {(drawer === "add" || drawer === "edit") && (
-        <Drawer
-          title={drawer === "add" ? "Add student" : "Edit student"}
-          subtitle={
-            drawer === "add"
-              ? "Create an OTP-ready account profile"
-              : "Update identity and academic placement"
-          }
-          onClose={() => {
-            setStudentFormError("");
-            setDrawer(null);
-          }}
-          footer={
-            <FormActions>
-              <button
-                className="admin-v2__button"
-                onClick={() => setDrawer(null)}
-              >
-                Cancel
-              </button>
-              <button
-                className="admin-v2__button is-primary"
-                type="submit"
-                form="shared-student-form"
-                disabled={mutationPending || studentPlacementOptionsLoading || !!studentPlacementOptionsError || (drawer === "edit" && (!remoteDetail || remoteDetail.id !== selected?.id || detailLoading || !!detailError))}
-              >
-                {drawer === "add" ? "Create Student" : "Save changes"}
-              </button>
-            </FormActions>
-          }
-        >
-          <StudentForm
-            brand={selected?.brand ?? (brand === "all" ? undefined : brand)}
-            brandOptions={studentBrandOptions}
-            institutions={studentInstitutionOptions}
-            optionsLoading={studentPlacementOptionsLoading}
-            optionsError={studentPlacementOptionsError || undefined}
-            mode={drawer === "edit" ? "edit" : "create"}
-            errorMessage={studentFormError}
-            initial={
-              drawer === "edit" && selected
-                ? {
-                    fullName: selected.fullName,
-                    accountIdentifier: selected.accountIdentifier,
-                    brand: selected.brand,
-                    institution: selected.institution,
-                    academicInstitutionId: selected.academicInstitutionId ?? undefined,
-                    academicLevel: selected.academicLevel,
-                    academicLevelId: selected.academicLevelId ?? undefined,
-                    semester: selected.semester,
-                    academicSemesterId: selected.academicSemesterId ?? undefined,
-                    program: selected.program,
-                  }
-                : undefined
-            }
-            onSubmit={saveStudent}
-          />
-        </Drawer>
-      )}
-      {createdStudent && (
-        <Drawer
-          title="Student created"
-          subtitle="Backend-provisioned account · setup code shown once"
-          onClose={() => setCreatedStudent(null)}
-          footer={
-            <FormActions>
-              <button
-                className="admin-v2__button"
-                onClick={() => setCreatedStudent(null)}
-              >
-                Done
-              </button>
-              <button
-                className="admin-v2__button is-primary"
-                onClick={() => {
-                  const studentId = createdStudent.student.id;
-                  setCreatedStudent(null);
-                  createPurchase(studentId);
-                }}
-              >
-                Continue to purchase
-              </button>
-            </FormActions>
-          }
-        >
-          <div className="admin-v2__credential-success">
-            <span>
-              <UserRound size={18} />
-            </span>
-            <h3>{createdStudent.student.fullName}</h3>
-            <p>
-              Give these activation credentials to the Student through an approved
-              secure channel. The setup code is shown once and remains valid until
-              the Student verifies an email address.
-            </p>
-            <Credential
-              label="Account identifier"
-              value={createdStudent.student.accountIdentifier}
-              onCopy={copyText}
-            />
-            <Credential
-              label="Setup code"
-              value={createdStudent.setupCode}
-              onCopy={copyText}
-            />
-            <Credential
-              label="Setup code validity"
-              value="Until the Student verifies an email address"
-            />
-          </div>
-        </Drawer>
-      )}
-      {deletionTarget && <AccountDeletionDialog kind="student" profileId={deletionTarget} onCancel={() => setDeletionTarget(null)} onFinished={(_kind, status, action) => { setDeletionTarget(null); setDeletionRefresh(value => value + 1); setNotice(action === "deactivated" ? "Google-linked Student account deactivated; its identity and history remain." : status === "completed" ? "Student identity deleted. Historical records remain anonymized." : "Student access is disabled. Identity cleanup is pending."); void reload(); }} />}
-    </section>
-  );
-}
-
-function Stat({
-  icon: Icon,
-  label,
-  value,
-  note,
-  progress,
-}: {
-  icon: React.ComponentType<{ size?: number }>;
-  label: string;
-  value: string;
-  note: string;
-  progress: number;
-}) {
-  return (
-    <article className="admin-v2__student-stat">
-      <span>
-        <Icon size={19} />
-      </span>
-      <div>
-        <small>{label}</small>
-        <strong>{value}</strong>
-        <em>{note}</em>
-        <i className="admin-v2__student-stat-track" aria-hidden="true">
-          <i style={{ width: `${progress}%` }} />
-        </i>
-      </div>
-    </article>
-  );
-}
-function StudentStatus({ status }: { status: StudentRecord["status"] }) {
-  return <StatusBadge status={status} />;
-}
-function brandLabel(brand: BrandCode) {
-  return brand === "medway" ? "Medway" : brand === "elite" ? "Elite" : "Nexus";
-}
-function Credential({
-  label,
-  value,
-  onCopy,
-}: {
-  label: string;
-  value: string;
-  onCopy?: (value: string) => void;
-}) {
-  return (
-    <div className="admin-v2__credential">
-      <small>{label}</small>
-      <code>{value}</code>
-      {onCopy && (
-        <button
-          type="button"
-          aria-label={`Copy ${label}`}
-          onClick={() => onCopy(value)}
-        >
-          <Copy size={14} />
-        </button>
-      )}
+  return <section className="admin-v2__page ops-workspace">
+    <div className="ops-metrics" data-admin-guide-target="students-metrics">
+      <OperationMetric label="Total students" value={list.data ? students.length.toLocaleString() : "—"} icon={Users} />
+      <OperationMetric label="Active" value={count("active")} icon={ShieldCheck} />
+      <OperationMetric label="Pending" value={count("pending")} icon={Clock3} tone="amber" />
+      <OperationMetric label="Suspended" value={count("suspended")} icon={UserX} tone="slate" />
     </div>
-  );
+
+    {notice && (!selectedId || notice.studentId !== selectedId) && <OperationsNotice tone="success">{notice.message}</OperationsNotice>}
+    <OperationsList title="Student directory" count={list.isLoading || searchPending ? "Loading…" : `${rows.length.toLocaleString()} ${rows.length === 1 ? "student" : "students"}`}
+      actions={addButton} pagination={pagination} busy={list.isLoading || searchPending}
+      filters={<>
+        <div className="ops-tools" data-admin-guide-target="students-tools">
+          <OperationsFilters label="Student status" value={status} options={statuses} onChange={setStatus} />
+          <div className="ops-tools__search">
+            <OperationsSearch label="Search students" placeholder="Name, email, or code" value={searchText} onChange={setSearch} />
+            <button type="button" className="admin-v2__button" aria-expanded={showFilters} aria-controls="ops-student-filters" onClick={() => setShowFilters((open) => !open)}><SlidersHorizontal size={15} aria-hidden="true" /> Filters{extraCount > 0 && ` (${extraCount})`}</button>
+          </div>
+        </div>
+        <div id="ops-student-filters" hidden={!showFilters}>
+          <div className="ops-filters--extra">
+            <FormField label="Institution"><select value={institution} onChange={(event) => setInstitution(event.target.value)}><option value="">All institutions</option>{choices(students.map((student) => student.academicInstitution)).map((value) => <option key={value}>{value}</option>)}</select></FormField>
+            <FormField label="Academic level"><select value={level} onChange={(event) => setLevel(event.target.value)}><option value="">All levels</option>{choices(students.map((student) => student.academicLevel)).map((value) => <option key={value}>{value}</option>)}</select></FormField>
+            <FormField label="Semester"><select value={semester} onChange={(event) => setSemester(event.target.value)}><option value="">All semesters</option>{choices(students.map(semesterName)).map((value) => <option key={value}>{value}</option>)}</select></FormField>
+            {filtersActive && <div><button type="button" className="admin-v2__button" onClick={clearFilters}>Clear filters</button></div>}
+          </div>
+        </div>
+      </>}>
+      {list.isError && <div className="ops-list-message"><OperationsNotice action={<button type="button" className="admin-v2__button" onClick={() => void list.refetch()}>Retry</button>}>{extractApiErrorMessage(list.error, "The student directory could not be loaded.")}</OperationsNotice></div>}
+      {!searchPending && term && searchResults.isError && <div className="ops-list-message"><OperationsNotice action={<button type="button" className="admin-v2__button" onClick={() => void searchResults.refetch()}>Retry search</button>}>Full search is unavailable. Showing matches from the directory.</OperationsNotice></div>}
+      {list.isLoading || (searchPending && !visible.length) ? <p className="ops-loading" role="status">{term ? "Searching students…" : "Loading students…"}</p>
+      : visible.length > 0 ? <OperationsTable title="Students" guideTarget="students-table" items={visible} itemKey={(student) => student.id} onOpen={(student) => selectStudent(student.id)} columns={[
+        { label: "Student", render: (student) => <OperationIdentity name={student.displayName ?? "Unnamed student"} detail={student.emailMasked} /> },
+        { label: "Brand", render: (student) => { const code = studentBrand(student); return code ? <BrandBadge brand={code} /> : "—"; } },
+        { label: "Academic placement", render: (student) => <div className="ops-cell"><strong>{student.academicInstitution ?? "Unassigned"}</strong><small>{[student.academicLevel, semesterName(student)].filter(Boolean).join(" · ") || "—"}</small></div> },
+        { label: "Status", render: (student) => <StatusBadge status={studentStatusLabel[student.status]} /> },
+        { label: "Last active", compact: "hidden", render: (student) => student.lastSeenAt ? new Date(student.lastSeenAt).toLocaleDateString() : "Never" },
+        { label: "Actions", render: (student) => <div className="ops-row-actions">
+          <OperationRowAction label="View" name={student.displayName ?? "student profile"} onClick={() => selectStudent(student.id)} />
+          {canDelete && <button type="button" className="admin-v2__button is-danger ops-icon-action" title="Delete account" aria-label={`Delete account for ${student.displayName ?? "student"}`} onClick={(event) => { event.stopPropagation(); setTask({ kind: "delete", id: student.id }); }}><Trash2 size={16} aria-hidden="true" /></button>}
+        </div> },
+      ]} /> : !list.isError && <OperationsEmpty icon={UserRound} title={filtersActive ? "No students match" : "No students yet"}
+        detail={filtersActive ? "Change the search or clear the filters to see more students." : `Create a student account${brand === "all" ? "" : ` for ${brandName(brand)}`} to get started.`}
+        action={filtersActive ? <button type="button" className="admin-v2__button" onClick={clearFilters}>Clear filters</button> : <button type="button" className="admin-v2__button" onClick={beginCreate}>Add first student</button>} />}
+    </OperationsList>
+
+    {canDelete && <PendingAccountDeletions refreshKey={deletionRefresh} />}
+    {selectedId && !task && <StudentDetails key={`${brand}/${selectedId}`} id={selectedId} brand={brand} canDelete={canDelete}
+      summary={students.find((student) => student.id === selectedId) ?? rows.find((student) => student.id === selectedId)}
+      savedNotice={notice?.studentId === selectedId ? notice.message : undefined}
+      onClose={() => { if (notice?.studentId === selectedId) setNotice(undefined); selectStudent(); }} onChange={refresh} onPurchase={purchase}
+      onEdit={(student) => { setFormError(""); setTask({ kind: "edit", student }); }}
+      onDelete={() => setTask({ kind: "delete", id: selectedId })}
+      onCredentials={(credentials) => setTask({ kind: "credentials", credentials })} />}
+
+    {(task?.kind === "create" || task?.kind === "edit") && <OperationsDrawer title={task.kind === "create" ? "Add student" : "Edit profile"}
+      subtitle={task.kind === "edit" ? task.student.displayName ?? undefined : undefined} busy={saving} onClose={() => setTask(null)}
+      footer={<FormActions>
+        <button type="button" className="admin-v2__button" disabled={saving} onClick={() => setTask(null)}>Cancel</button>
+        <button type="submit" className="admin-v2__button is-primary" form="ops-student-form" disabled={saving}>{saving ? "Saving…" : task.kind === "create" ? "Create student" : "Save changes"}</button>
+      </FormActions>}>
+      <StudentForm student={task.kind === "edit" ? task.student : undefined} brand={brand} busy={saving} error={formError} onSubmit={(value) => void saveStudent(value)} />
+    </OperationsDrawer>}
+
+    {task?.kind === "credentials" && <StudentSetup credentials={task.credentials} onClose={() => setTask(null)}
+      onView={() => {
+        const { id, brand: studentScope } = task.credentials;
+        if (brand !== "all" && studentScope && brand !== studentScope) setBrand(studentScope);
+        selectStudent(id);
+        setTask(null);
+      }} onPurchase={() => purchase(task.credentials.id, task.credentials.brand)} />}
+
+    {task?.kind === "delete" && <AccountDeletionDialog kind="student" profileId={task.id} onCancel={() => setTask(null)} onFinished={(_kind, result, action) => {
+      if (selectedId === task.id) selectStudent();
+      setTask(null);
+      setDeletionRefresh((value) => value + 1);
+      setNotice({ message: action === "deactivated" ? "Google-linked student account deactivated." : result === "completed" ? "Student identity deleted. Historical records were anonymized." : "Student access is disabled. Identity cleanup is pending." });
+      refresh();
+    }} />}
+  </section>;
+}
+
+function StudentSetup({ credentials, onClose, onView, onPurchase }: {
+  credentials: StudentCredentials; onClose: () => void; onView: () => void; onPurchase: () => void;
+}) {
+  const [feedback, setFeedback] = useState<{ message: string; copied: boolean }>();
+  const copy = async (value: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setFeedback({ message: `${label} copied.`, copied: true });
+    } catch {
+      setFeedback({ message: "Clipboard access is unavailable. Select the setup details to copy them.", copied: false });
+    }
+  };
+
+  return <OperationsDrawer title={credentials.created ? "Student created" : "Setup code ready"} subtitle={credentials.name} onClose={onClose} dismissOnBackdrop={false}
+    footer={<FormActions>
+      <button type="button" className="admin-v2__button" onClick={onView}>View student</button>
+      {credentials.created && <button type="button" className="admin-v2__button is-primary" onClick={onPurchase}><Plus size={16} aria-hidden="true" /> Start purchase</button>}
+    </FormActions>}>
+    <div className="ops-stack">
+      <OperationsNotice tone="info">Save these details before closing and share them securely with the student. The setup code is shown once.</OperationsNotice>
+      <section className="ops-section ops-stack"><h3>Setup details</h3>
+        {[{ label: "Account identifier", value: credentials.accountIdentifier }, { label: "Setup code", value: credentials.setupCode }].map(({ label, value }) => <div className="ops-credential" key={label}>
+          <div><span>{label}</span><code>{value}</code></div>
+          <button type="button" className="admin-v2__button" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copy(value, label)}><Copy size={15} aria-hidden="true" /> Copy</button>
+        </div>)}
+        <p className="ops-help">{credentials.setupExpiresAt ? `Code expires on ${new Date(credentials.setupExpiresAt).toLocaleString()}.` : "The code stays valid until the student verifies their email address."}</p>
+        <div><button type="button" className="admin-v2__button" onClick={() => void copy(`Account identifier: ${credentials.accountIdentifier}\nSetup code: ${credentials.setupCode}`, "Setup details")}><Copy size={15} aria-hidden="true" /> Copy both</button></div>
+      </section>
+      {feedback && <OperationsNotice tone={feedback.copied ? "success" : "error"}>{feedback.message}</OperationsNotice>}
+    </div>
+  </OperationsDrawer>;
 }

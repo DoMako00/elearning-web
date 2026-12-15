@@ -1,53 +1,113 @@
-import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, CircleDollarSign, Clock3, Laptop, Search, Users, X } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft, CalendarDays, CheckCircle2, Layers3, UserPlus, Users } from "lucide-react";
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { extractApiErrorMessage } from "../../../app/api/client";
+import { listSubscriptions, type Subscription } from "../api/adminCommercialApi";
+import { listSemesterOfferings } from "../api/semesterOfferingsApi";
 import { useAdminV2 } from "../layout/AdminV2Layout";
-import { BrandBadge, Drawer, FormActions, FormField, StatusBadge } from "../shared/AdminV2Primitives";
-import { InspectorFields, InspectorSection, Pagination, TableFrame } from "../shared/AdminV2Table";
-import { cancelSubscription, getSubscription, listSubscriptionSeats, listSubscriptions, mutateSeat, type Subscription, type SubscriptionSeat } from "../api/adminCommercialApi";
-import type { AdminStudentListItem } from "../api/adminStudentsApi";
-import { listAllAdminStudents } from "../api/adminOperationsApi";
-import { listSemesterOfferings, type SemesterOffering } from "../api/semesterOfferingsApi";
+import { BrandBadge, StatusBadge } from "../shared/AdminV2Primitives";
+import {
+  OperationIdentity, OperationMetric, OperationRowAction, OperationsEmpty, OperationsFilters, OperationsList,
+  OperationsNotice, OperationsSearch, OperationsTable, useOperationsPagination, withOperationsParam,
+} from "../shared/OperationsWorkspace";
 import { PurchaseFlow } from "./PurchaseFlow";
 import { SemesterOfferingsPanel } from "./SemesterOfferingsPanel";
-import { extractApiErrorMessage } from "../../../app/api/client";
-import "../shared/admin-split-view.css";
+import { SubscriptionDetails, subscriptionStatusLabel, subscriptionDate } from "./SubscriptionDetails";
 import "./subscriptions.css";
-import { SubscriptionsSkeleton } from "./SubscriptionsSkeleton";
 
-const PAGE_SIZE = 8;
-const toStatus = (value: Subscription["status"]) => value === "active" ? "Active" : value === "cancelled" ? "Cancelled" : "Expired";
-const date = (value: string | null | undefined) => value ? new Date(value).toLocaleDateString() : "—";
+const statuses = [
+  { value: "all", label: "All subscriptions" }, { value: "active", label: "Active" },
+  { value: "cancelled", label: "Cancelled" }, { value: "expired", label: "Expired" },
+] as const;
+type StatusFilter = typeof statuses[number]["value"];
 
 export function SubscriptionsPage() {
-  const { brand, globalSearch } = useAdminV2(); const [params] = useSearchParams(); const navigate = useNavigate();
-  const [items, setItems] = useState<Subscription[]>([]); const [metricItems, setMetricItems] = useState<Subscription[]>([]); const [seats, setSeats] = useState<SubscriptionSeat[]>([]); const [students, setStudents] = useState<AdminStudentListItem[]>([]); const [selectedId, setSelectedId] = useState(params.get("subscription") ?? ""); const [detail, setDetail] = useState<Subscription | null>(null);
-  const [search, setSearch] = useState(""); const [status, setStatus] = useState<"all" | Subscription["status"]>("all"); const [page, setPage] = useState(1); const [loading, setLoading] = useState(true); const [error, setError] = useState(""); const [drawer, setDrawer] = useState<"seats" | null>(null); const [seatAction, setSeatAction] = useState<{ seat: SubscriptionSeat; action: "assign" | "release" | "replace" | "revoke" } | null>(null); const [candidateId, setCandidateId] = useState(""); const [reason, setReason] = useState(""); const [mutating, setMutating] = useState(false); const [confirmCancel, setConfirmCancel] = useState(false);
-  const load = async () => { setLoading(true); setError(""); try { const brandFilter = brand === "all" ? "all" : brand; const [result, metricResult] = await Promise.all([listSubscriptions({ brand: brandFilter, ...(status === "all" ? {} : { status }) }), listSubscriptions({ brand: brandFilter })]); setItems(result.items); setMetricItems(metricResult.items); } catch (cause) { setError(extractApiErrorMessage(cause, "Subscriptions could not be loaded.")); } finally { setLoading(false); } };
-  useEffect(() => { void load(); }, [brand, status]);
-  useEffect(() => { void listAllAdminStudents(brand).then(setStudents).catch((cause) => setError(extractApiErrorMessage(cause, "Student candidates could not be loaded."))); }, [brand]);
-  const [offerings, setOfferings] = useState<SemesterOffering[]>([]); const [offeringsOpen, setOfferingsOpen] = useState(false);
-  useEffect(() => { void listSemesterOfferings(brand === "all" ? {} : { brand }).then((result) => setOfferings(result.items)).catch((cause) => setError(extractApiErrorMessage(cause, "Semester Offering details could not be loaded."))); }, [brand]);
-  const query = (search || globalSearch).toLowerCase(); const rows = useMemo(() => items.filter((item) => !query || `${item.id} ${item.studentName} ${item.brandCode} ${item.courses.map((course) => course.title).join(" ")}`.toLowerCase().includes(query)), [items, query]); const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE)); const visible = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE); const selected = detail?.id === selectedId ? detail : rows.find((item) => item.id === selectedId) ?? rows[0];
-  const selectedOffering = selected?.semesterOfferingId ? offerings.find((offering) => offering.id === selected.semesterOfferingId) : undefined;
-  const seatCandidates = selected ? students.filter((student) => student.status === "active" && student.platform?.platformCode === selected.brandCode && (!selectedOffering || (student.academicInstitutionId === selectedOffering.institution.id && student.academicLevelId === selectedOffering.academicLevel.id && student.academicSemesterId === selectedOffering.academicSemester.id))) : [];
-  const loadDetail = async (id: string) => { try { const subscription = await getSubscription(id); setDetail(subscription); if (!subscription.semesterOfferingId) { setSeats([]); return; } const seatData = await listSubscriptionSeats(id); setSeats(seatData.seats); } catch (cause) { setError(extractApiErrorMessage(cause, "Subscription detail could not be loaded.")); } };
-  useEffect(() => { const next = rows.find((item) => item.id === selectedId) ?? rows[0]; if (!next) { setDetail(null); setSeats([]); return; } setSelectedId(next.id); void loadDetail(next.id); }, [selectedId, rows]);
-  const selectedSeats = selected ? seats : []; const active = metricItems.filter((item) => item.status === "active"); const sum = (pick: (item: Subscription) => unknown) => active.reduce((total, item) => total + (Number(pick(item)) || 0), 0);
-  const runSeatAction = async () => { if (!selected || !seatAction) return; const { seat, action } = seatAction; if ((action === "assign" || action === "replace") && !candidateId) return; if ((action === "release" || action === "replace" || action === "revoke") && !reason.trim()) return; setMutating(true); setError(""); try { await mutateSeat(selected.id, seat.seatId, action, { expectedVersion: seat.version, ...(action === "assign" ? { studentProfileId: candidateId } : {}), ...(action === "replace" ? { newStudentProfileId: candidateId } : {}), ...((action === "release" || action === "replace" || action === "revoke") ? { reason: reason.trim() } : {}) }); setSeatAction(null); setCandidateId(""); setReason(""); await Promise.all([load(), loadDetail(selected.id)]); } catch (cause) { setError(extractApiErrorMessage(cause, "The seat operation could not be completed.")); } finally { setMutating(false); } };
-  const cancel = async () => { if (!selected || !reason.trim()) return; setMutating(true); setError(""); try { await cancelSubscription(selected.id, reason.trim()); setConfirmCancel(false); setReason(""); await Promise.all([load(), loadDetail(selected.id)]); } catch (cause) { setError(extractApiErrorMessage(cause, "The subscription could not be cancelled.")); } finally { setMutating(false); } };
-  if (loading && !items.length && !metricItems.length) return <SubscriptionsSkeleton />;
-  return <section className="admin-v2__page admin-v2__subscriptions">
-    <div className="admin-v2__metrics admin-v2__subscription-metrics" data-admin-guide-target="subscriptions-metrics"><Metric icon={Users} label="Total subscriptions" value={loading ? "—" : String(metricItems.length)} note="All records" /><Metric icon={CheckCircle2} label="Active subscriptions" value={loading ? "—" : String(active.length)} note="Currently active" /><Metric icon={Laptop} label="Seats utilized" value={loading ? "—" : String(sum((item) => item.assignedSeatCount))} note="Assigned to students" /><Metric icon={Clock3} label="Available seats" value={loading ? "—" : String(sum((item) => item.availableSeatCount))} note="Still unassigned" /><Metric icon={CircleDollarSign} label="Active grants" value={loading ? "—" : String(sum((item) => item.activeGrantCount))} note="Granting course access" /></div>
-    {error && <div className="admin-v2__inline-notice" role="alert">{error}</div>}
-    <div className="admin-v2__subscription-actions-row" data-admin-guide-target="subscriptions-purchase"><PurchaseFlow brand={brand} compact /><button type="button" className="admin-v2__button" aria-expanded={offeringsOpen} onClick={() => setOfferingsOpen((open) => !open)}>{offeringsOpen ? "Close Semester Offerings" : "Manage Semester Offerings"}</button></div>
-    {offeringsOpen && <SemesterOfferingsPanel brand={brand} />}
-    <div className="admin-v2__subscription-layout"><div className="admin-v2__subscription-main"><TableFrame title="All subscriptions" count={loading ? "Loading…" : `${rows.length} total`} toolbar={<div className="admin-v2__table-tools admin-v2__subscription-tools" data-admin-guide-target="subscriptions-tools"><select value={status} onChange={(event) => { setStatus(event.target.value as typeof status); setPage(1); }} aria-label="Subscription status"><option value="all">All statuses</option><option value="active">Active</option><option value="cancelled">Cancelled</option><option value="expired">Expired</option></select><label className="admin-v2__search"><Search size={14} /><input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} placeholder="Search…" /></label></div>} footer={<Pagination page={page} pageCount={pageCount} total={rows.length} pageSize={PAGE_SIZE} onPageChange={setPage} />}>
-      <table data-admin-guide-target="subscriptions-table" className="admin-v2__table admin-v2__subscription-table"><thead><tr><th>Owner</th><th>Offering</th><th>Plan</th><th>Seats</th><th>Status</th><th>Start</th><th>End</th><th>Access</th></tr></thead><tbody>{visible.map((item) => <tr key={item.id} onClick={() => setSelectedId(item.id)} className={selected?.id === item.id ? "is-selected" : ""}><td><span className="admin-v2__owner-cell"><i>{item.studentName.slice(0, 2).toUpperCase()}</i><b>{item.studentName}<small>{item.id.slice(0, 8)}</small></b></span></td><td>{item.semesterOfferingId ? offerings.find((offering) => offering.id === item.semesterOfferingId)?.title ?? "Offering details unavailable" : "Legacy subscription"}</td><td>{item.capacity === 1 ? "Individual" : item.capacity === 3 ? "Team" : "Group"}</td><td>{item.assignedSeatCount} / {item.capacity}</td><td><StatusBadge status={toStatus(item.status) as never} /></td><td>{date(item.startsAt)}</td><td>{date(item.endsAt)}</td><td>{item.activeGrantCount} grant{Number(item.activeGrantCount) === 1 ? "" : "s"}</td></tr>)}</tbody></table>{!loading && !rows.length && <div className="admin-v2__empty">No subscriptions match these filters.</div>}</TableFrame></div>
-    {selected && <aside data-admin-guide-target="subscriptions-inspector" className="admin-v2__inspector admin-v2__subscription-inspector"><header className="admin-v2__inspector-title"><div><h2>Subscription details</h2><small>{selected.id}</small></div><StatusBadge status={toStatus(selected.status) as never} /></header><div className="admin-v2__subscription-owner"><span>{selected.studentName.slice(0, 2).toUpperCase()}</span><div><strong>{selected.studentName}</strong><small>{selected.semesterOfferingId ? selectedOffering?.title ?? "Offering details unavailable" : "Legacy subscription"}</small></div><BrandBadge brand={selected.brandCode} /></div><InspectorFields fields={[["Brand", <BrandBadge brand={selected.brandCode} />], ["Offering", selected.semesterOfferingId ? selectedOffering?.title ?? "Offering details unavailable" : "Legacy subscription"], ["Institution", selectedOffering?.institution.name ?? "—"], ["Academic level", selectedOffering ? `Year ${selectedOffering.academicLevel.number}` : "—"], ["Semester", selectedOffering ? `Semester ${selectedOffering.academicSemester.number}` : "—"], ["Capacity", `${selected.capacity} seat${selected.capacity === 1 ? "" : "s"}`], ["Seat usage", `${selected.assignedSeatCount} assigned · ${selected.availableSeatCount} available`], ["Term", `${date(selected.startsAt)} — ${date(selected.endsAt)}`], ["Access grants", selected.activeGrantCount], ["Courses", selected.courses.map((course) => course.title).join(", ") || "—"], ["Cancellation", selected.cancellationReason ?? "—"]]} /><InspectorSection title="Students and Seats"><div className="admin-v2__member-list">{seats.filter((seat) => seat.student).map((seat) => <div key={seat.seatId}><span>{seat.seatIndex}</span><b>{seat.student?.fullName ?? "Assigned Student"}<small>Seat {seat.seatIndex} · {seat.status}</small></b></div>)}{!seats.some((seat) => seat.student) && <p className="admin-v2__empty-inline">{selected.semesterOfferingId ? "No Students are currently assigned." : "Seat runtime is unavailable for this legacy subscription."}</p>}</div></InspectorSection><InspectorSection title="Seat controls"><div data-admin-guide-target="subscriptions-actions" className="admin-v2__subscription-actions"><button disabled={selected.status !== "active" || !selected.semesterOfferingId} onClick={() => setDrawer("seats")}><Users size={16} /><b>Manage seats<small>{selected.semesterOfferingId ? "Assign, release, replace, or revoke" : "Not available for legacy subscriptions"}</small></b></button><button onClick={() => selected.studentProfileId && navigate(`/admin/students?student=${selected.studentProfileId}`)}><Users size={16} /><b>Open owner<small>View student profile</small></b></button><button className="is-danger" disabled={selected.status !== "active" || mutating} onClick={() => setConfirmCancel(true)}><X size={16} /><b>Cancel subscription<small>Revoke commercial access</small></b></button></div></InspectorSection></aside>}{!selected && <aside className="admin-v2__inspector admin-v2__subscription-inspector"><header className="admin-v2__inspector-title"><div><h2>Subscription details</h2><small>SERVER RECORDS</small></div></header><div className="admin-v2__subscription-empty-inspector"><Users size={20} /><strong>Select a Subscription</strong><p>Choose a row to inspect its Offering, Seats, term, and access summary.</p></div></aside>}</div>
-    {drawer === "seats" && selected && <Drawer title="Manage seats" subtitle="All actions are server-authoritative and use versioned seat commands." onClose={() => setDrawer(null)}><div className="admin-v2__member-list">{selectedSeats.map((seat) => <div key={seat.seatId}><span>{seat.seatIndex}</span><b>{seat.student?.fullName ?? "Available seat"}<small>{seat.status} · {seat.access?.activeGrantCount ?? 0} active grants</small></b><div className="admin-v2__seat-actions">{seat.status === "available" || seat.status === "released" ? <button className="admin-v2__button" onClick={() => setSeatAction({ seat, action: "assign" })}>Assign</button> : null}{seat.status === "assigned" ? <><button className="admin-v2__button" onClick={() => setSeatAction({ seat, action: "release" })}>Release</button><button className="admin-v2__button" onClick={() => setSeatAction({ seat, action: "replace" })}>Replace</button></> : null}{seat.status !== "revoked" ? <button className="admin-v2__button is-danger" onClick={() => setSeatAction({ seat, action: "revoke" })}>Revoke</button> : null}</div></div>)}</div></Drawer>}
-    {seatAction && <Drawer title={`${seatAction.action[0].toUpperCase()}${seatAction.action.slice(1)} seat`} subtitle={`Seat ${seatAction.seat.seatIndex} · version ${seatAction.seat.version}`} onClose={() => setSeatAction(null)} footer={<FormActions><button className="admin-v2__button" onClick={() => setSeatAction(null)} disabled={mutating}>Cancel</button><button className="admin-v2__button is-primary" disabled={mutating || ((seatAction.action === "assign" || seatAction.action === "replace") && !candidateId) || ((seatAction.action === "release" || seatAction.action === "replace" || seatAction.action === "revoke") && !reason.trim())} onClick={() => void runSeatAction()}>{mutating ? "Saving…" : `${seatAction.action[0].toUpperCase()}${seatAction.action.slice(1)} seat`}</button></FormActions>}><div className="admin-v2__form">{(seatAction.action === "assign" || seatAction.action === "replace") && <FormField label="Eligible Student" wide><select value={candidateId} onChange={(event) => setCandidateId(event.target.value)}><option value="">Select Student</option>{seatCandidates.map((student) => <option key={student.id} value={student.id}>{student.displayName ?? student.id}</option>)}</select></FormField>}{(seatAction.action === "release" || seatAction.action === "replace" || seatAction.action === "revoke") && <FormField label="Reason" wide><textarea value={reason} onChange={(event) => setReason(event.target.value)} /></FormField>}<p className="admin-v2__form-note">Release makes this seat reusable. Revoke permanently disables normal use. The backend validates placement, brand, replacement limits, and concurrency.</p></div></Drawer>}
-    {confirmCancel && <div className="admin-v2__overlay admin-v2__overlay--center"><section className="admin-v2__confirm" role="dialog" aria-modal="true"><h2>Cancel subscription?</h2><p>This server action revokes subscription-sourced access while preserving commercial history.</p><label className="admin-v2__field"><span>Cancellation reason</span><textarea value={reason} onChange={(event) => setReason(event.target.value)} /></label><div><button className="admin-v2__button" onClick={() => setConfirmCancel(false)} disabled={mutating}>Keep</button><button className="admin-v2__button is-danger" disabled={mutating || !reason.trim()} onClick={() => void cancel()}>{mutating ? "Saving…" : "Cancel subscription"}</button></div></section></div>}
+  const { brand, globalSearch } = useAdminV2();
+  const client = useQueryClient();
+  const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState<string | null>(null);
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const selectedId = params.get("subscription");
+  const ownerId = params.get("student");
+  const managingOfferings = params.get("view") === "offerings";
+  const list = useQuery({ queryKey: ["admin", "subscriptions", "list", brand], queryFn: () => listSubscriptions({ brand }), retry: false });
+  const scoped = useQuery({
+    queryKey: ["admin", "subscriptions", "filtered", brand, status, ownerId],
+    queryFn: () => listSubscriptions({ brand, status: status === "all" ? undefined : status, studentProfileId: ownerId ?? undefined }),
+    enabled: status !== "all" || Boolean(ownerId),
+    retry: false,
+  });
+  const offerings = useQuery({
+    queryKey: ["admin", "subscription-offerings", brand],
+    queryFn: () => listSemesterOfferings(brand === "all" ? {} : { brand }),
+    retry: false,
+  });
+  const currentList = status === "all" && !ownerId ? list : scoped;
+  const offered = new Map(offerings.data?.items.map((offering) => [offering.id, offering]));
+  const offeringName = (item: Subscription) => item.semesterOfferingId ? offered.get(item.semesterOfferingId)?.title ?? "Semester offering" : "Legacy subscription";
+  const fullList = list.data?.items ?? [];
+  const items = currentList.data?.items ?? [];
+  const active = fullList.filter((item) => item.status === "active");
+  const sum = (key: "assignedSeatCount" | "availableSeatCount") => list.data ? active.reduce((total, item) => total + (Number(item[key]) || 0), 0).toLocaleString() : "—";
+  const searchText = search ?? globalSearch;
+  const term = searchText.trim().toLocaleLowerCase();
+  const rows = items.filter((item) => (brand === "all" || item.brandCode === brand)
+    && (!ownerId || item.studentProfileId === ownerId)
+    && (status === "all" || item.status === status)
+    && (!term || [item.id, item.studentName, offeringName(item), ...item.courses.map((course) => course.title)].some((value) => value.toLocaleLowerCase().includes(term))))
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const pagination = useOperationsPagination(rows.length, JSON.stringify([brand, ownerId, status, term]));
+  const start = (pagination.page - 1) * pagination.pageSize;
+  const ownName = [...items, ...fullList].find((item) => item.studentProfileId === ownerId)?.studentName;
+  const select = (id?: string) => setParams((current) => withOperationsParam(current, "subscription", id), { replace: true });
+  const clearScope = () => setParams((current) => withOperationsParam(current, "student"), { replace: true });
+  const openOfferings = (open: boolean) => {
+    if (!open) void client.invalidateQueries({ queryKey: ["admin", "subscription-offerings"] });
+    setParams((current) => withOperationsParam(current, "view", open ? "offerings" : null), { replace: true });
+  };
+  const filtersActive = Boolean(term || status !== "all" || ownerId);
+
+  return <section className="admin-v2__page ops-workspace">
+    {managingOfferings ? <div className="ops-stack ops-offerings">
+      <div><button type="button" className="admin-v2__button" onClick={() => openOfferings(false)}><ArrowLeft size={16} aria-hidden="true" /> Back to subscriptions</button></div>
+      <SemesterOfferingsPanel brand={brand} />
+    </div> : <>
+      <div className="ops-metrics" data-admin-guide-target="subscriptions-metrics">
+        <OperationMetric label="Total subscriptions" value={list.data ? fullList.length.toLocaleString() : "—"} icon={CalendarDays} />
+        <OperationMetric label="Active" value={list.data ? active.length.toLocaleString() : "—"} icon={CheckCircle2} />
+        <OperationMetric label="Seats assigned" value={sum("assignedSeatCount")} icon={Users} tone="blue" />
+        <OperationMetric label="Seats available" value={sum("availableSeatCount")} icon={UserPlus} tone="amber" />
+      </div>
+
+      <OperationsList title="Subscription records" count={currentList.isLoading ? "Loading…" : `${rows.length.toLocaleString()} ${rows.length === 1 ? "subscription" : "subscriptions"}`}
+        actions={<div className="ops-list__actions" data-admin-guide-target="subscriptions-purchase">
+          <button type="button" className="admin-v2__button" aria-label="Semester offerings" onClick={() => openOfferings(true)}><Layers3 size={16} aria-hidden="true" /> Offerings</button>
+          <PurchaseFlow brand={brand} compact />
+        </div>}
+        pagination={pagination} busy={currentList.isLoading}
+        filters={<>
+          <div className="ops-tools" data-admin-guide-target="subscriptions-tools">
+            <OperationsFilters label="Subscription status" value={status} options={statuses} onChange={setStatus} />
+            <div className="ops-tools__search"><OperationsSearch label="Search subscriptions" placeholder="Owner, offering, or subscription ID" value={searchText} onChange={setSearch} /></div>
+          </div>
+          {ownerId && <div className="ops-scope"><span>Owned by {ownName ? <strong>{ownName}</strong> : <Link to={`/admin/students?student=${encodeURIComponent(ownerId)}`}>selected student</Link>}</span><button type="button" className="admin-v2__button" onClick={clearScope}>Clear student filter</button></div>}
+        </>}>
+        {currentList.isError && <div className="ops-list-message"><OperationsNotice action={<button type="button" className="admin-v2__button" onClick={() => void currentList.refetch()}>Retry</button>}>{extractApiErrorMessage(currentList.error, "Subscriptions could not be loaded.")}</OperationsNotice></div>}
+        {currentList.isLoading ? <p className="ops-loading" role="status">Loading subscriptions…</p>
+        : rows.length > 0 ? <OperationsTable title="Subscriptions" guideTarget="subscriptions-table" items={rows.slice(start, start + pagination.pageSize)} itemKey={(item) => item.id} onOpen={(item) => select(item.id)} columns={[
+          { label: "Owner", render: (item) => <OperationIdentity name={item.studentName || "Student"} detail={<BrandBadge brand={item.brandCode} />} /> },
+          { label: "Offering", compact: "wide", render: (item) => <div className="ops-cell"><strong>{offeringName(item)}</strong><small>#{item.id.slice(0, 8)}</small></div> },
+          { label: "Seats", render: (item) => <div className="ops-cell"><strong>{item.assignedSeatCount} / {item.capacity}</strong><small>{item.availableSeatCount} available</small></div> },
+          { label: "Status", render: (item) => <StatusBadge status={subscriptionStatusLabel[item.status]} /> },
+          { label: "Ends", compact: "hidden", render: (item) => subscriptionDate(item.endsAt) },
+          { label: "Actions", render: (item) => <div className="ops-row-actions"><OperationRowAction label={item.status === "active" ? "Manage" : "View"} name={`subscription for ${item.studentName || "student"}`} onClick={() => select(item.id)} /></div> },
+        ]} /> : !currentList.isError && <OperationsEmpty icon={CalendarDays} title={filtersActive ? "No matching subscriptions" : "No subscriptions yet"}
+          detail={filtersActive ? "Adjust your search or filters to see more subscriptions." : "Subscriptions appear here after their payment is approved."}
+          action={filtersActive ? <button type="button" className="admin-v2__button" onClick={() => { setSearch(""); setStatus("all"); clearScope(); }}>Clear filters</button>
+            : <Link className="admin-v2__button" to="/admin/payments?status=pending_review">Review payments</Link>} />}
+      </OperationsList>
+      {selectedId && params.get("startPurchase") !== "1" && <SubscriptionDetails key={`${brand}/${selectedId}`} id={selectedId} brand={brand} onClose={() => select()} />}
+    </>}
   </section>;
 }
-function Metric({ icon: Icon, label, value, note }: { icon: React.ComponentType<{ size?: number }>; label: string; value: string; note: string }) { return <article className="admin-v2__metric"><span className="admin-v2__metric-icon"><Icon size={18} /></span><div><small>{label}</small><strong>{value}</strong><em>{note}</em></div></article>; }

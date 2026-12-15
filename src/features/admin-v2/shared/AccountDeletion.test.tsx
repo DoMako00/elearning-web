@@ -16,32 +16,32 @@ describe("account deletion UI", () => {
     vi.clearAllMocks();
     api.getAccountDeletionPreview.mockResolvedValue({
       targetKind: "student", targetProfileId: "student-profile", displayName: "Sample Student",
-      email: "student@example.edu", brandCodes: ["medway", "nexus"], affectedProfileCount: 2,
+      email: null, action: "delete", gmailLinked: false, accountStatus: "pending", brandCodes: ["medway", "nexus"], affectedProfileCount: 2,
     });
     api.deleteAccountIdentity.mockResolvedValue({ requestId: "request-1", status: "pending" });
     api.listPendingAccountDeletions.mockResolvedValue([]);
     api.retryAccountDeletion.mockResolvedValue({ requestId: "request-1", status: "pending" });
   });
 
-  it("requires the account email and a reason, then reports pending cleanup", async () => {
+  it("requires the student name and a reason, then reports pending cleanup", async () => {
     const onFinished = vi.fn();
     render(<AccountDeletionDialog kind="student" profileId="student-profile" onCancel={vi.fn()} onFinished={onFinished} />);
     expect(await screen.findByText(/learning, payment, subscription and audit history stays under internal IDs/i)).toBeTruthy();
     expect(screen.getByText("MEDWAY, NEXUS")).toBeTruthy();
 
-    const email = screen.getByLabelText("Type the account email to confirm") as HTMLInputElement;
+    const name = screen.getByLabelText("Type the account name to confirm") as HTMLInputElement;
     const reason = screen.getByLabelText("Reason for deletion") as HTMLTextAreaElement;
     const deleteButton = screen.getByRole("button", { name: "Delete identity" }) as HTMLButtonElement;
     fireEvent.change(reason, { target: { value: "Account closure requested" } });
     expect(deleteButton.disabled).toBe(true);
-    fireEvent.change(email, { target: { value: "wrong@example.edu" } });
+    fireEvent.change(name, { target: { value: "Wrong Student" } });
     expect(deleteButton.disabled).toBe(true);
-    fireEvent.change(email, { target: { value: "student@example.edu" } });
+    fireEvent.change(name, { target: { value: "Sample Student" } });
     expect(deleteButton.disabled).toBe(false);
     fireEvent.click(deleteButton);
 
-    await waitFor(() => expect(api.deleteAccountIdentity).toHaveBeenCalledWith("student", "student-profile", { confirmationEmail: "student@example.edu", reason: "Account closure requested" }));
-    expect(onFinished).toHaveBeenCalledWith("student", "pending");
+    await waitFor(() => expect(api.deleteAccountIdentity).toHaveBeenCalledWith("student", "student-profile", { confirmationName: "Sample Student", reason: "Account closure requested" }));
+    expect(onFinished).toHaveBeenCalledWith("student", "pending", "deleted");
   });
 
   it("keeps a failed cleanup visible and lets a Super Admin retry it", async () => {

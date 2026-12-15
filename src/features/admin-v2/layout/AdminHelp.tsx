@@ -29,7 +29,7 @@ const tasks: Array<{ label: string; detail: string; to: string }> = [
   { label: "Approve a payment", detail: "Review orders waiting for a decision", to: "/admin/payments?status=pending_review" },
   { label: "Create a course", detail: "Link it to a subject and an instructor", to: "/admin/courses" },
   { label: "Connect an Instructor sign-in", detail: "Link a login to a doctor profile", to: "/admin/roles" },
-  { label: "Start a purchase", detail: "Subscribe students to an offering", to: "/admin/subscriptions" },
+  { label: "Start a purchase", detail: "Subscribe students to an offering", to: "/admin/subscriptions?startPurchase=1" },
   { label: "Revoke a device or sessions", detail: "Act on a student's access", to: "/admin/security" },
 ];
 

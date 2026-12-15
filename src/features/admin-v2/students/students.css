@@ -1,0 +1,17 @@
+.ops-student-form__group { min-width: 0; margin: 0; padding: 11px 13px 14px; border: 1px solid #dce8df; border-radius: 11px; }
+.ops-student-form__group > legend { display: flex; align-items: center; gap: 7px; padding: 0 6px; color: #255539; font-size: 14px; font-weight: 700; }
+.ops-student-form__placement { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+.ops-student-form__optional { border: 1px solid #dce8df; border-radius: 10px; background: #f8faf8; }
+.ops-student-form__optional > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 13px; border-radius: 10px; color: #28573d; font-size: 13px; font-weight: 650; cursor: pointer; }
+.ops-student-form__optional > summary::-webkit-details-marker { display: none; }
+.ops-student-form__optional[open] > summary > svg { rotate: 180deg; }
+.ops-student-form__optional > fieldset { margin: 0; padding: 0 13px 13px; border: 0; }
+.ops-student-activity { display: grid; margin-top: 8px; gap: 7px; }
+.ops-credential { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 10px; border: 1px solid #e0ebe3; border-radius: 9px; background: #f7faf7; }
+.ops-credential > div { display: grid; gap: 3px; min-width: 0; }
+.ops-credential span { color: #52695b; font-size: 12px; }
+.ops-credential code { color: #1f4530; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+
+@media (max-width: 560px) {
+  .ops-student-form .admin-v2__form { grid-template-columns: minmax(0, 1fr); }
+}

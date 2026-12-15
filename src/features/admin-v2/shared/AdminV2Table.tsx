@@ -16,5 +16,5 @@ export function InspectorSection({ title, action, children }: PropsWithChildren<
 }
 
 export function InspectorFields({ fields }: { fields: readonly (readonly [string, React.ReactNode])[] }) {
-  return <dl className="admin-v2__fields">{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}</dl>;
+  return <dl className="admin-v2__fields">{fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || (value === 0 ? 0 : "—")}</dd></div>)}</dl>;
 }
