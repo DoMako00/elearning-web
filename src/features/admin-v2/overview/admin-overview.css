@@ -96,6 +96,28 @@ a.admin-overview-v2__action:hover { background: #ffffff25; }
     scrollbar-gutter: stable;
   }
 
+  .admin-overview-v2__metrics { flex-grow: .2; }
+  .admin-overview-v2__main, .admin-overview-v2__tools { flex-grow: 1; }
+
+  .admin-overview-v2__tools,
+  .admin-overview-v2__main > .admin-overview-v2__panel,
+  .admin-overview-v2__group {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .admin-overview-v2__directory,
+  .admin-overview-v2__queue-list,
+  .admin-overview-v2__group > ul {
+    display: grid;
+    flex: 1 0 auto;
+  }
+
+  .admin-overview-v2__queue-list > li,
+  .admin-overview-v2__group li {
+    display: grid;
+  }
+
   .admin-overview-v2__metric {
     min-height: calc(78px + var(--overview-desktop-space));
     padding-block: calc(6px + var(--overview-desktop-space) * .4);
