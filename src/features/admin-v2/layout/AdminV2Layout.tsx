@@ -1,6 +1,6 @@
 import { Bell, BookOpen, ChevronDown, Crown, GraduationCap, LayoutDashboard, LibraryBig, Search, ShieldCheck, CreditCard, Files, UserRound, CalendarDays, Layers3, RotateCcw, LogOut, MessageSquare, ClipboardCheck, ReceiptText } from "lucide-react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type PropsWithChildren, type SetStateAction } from "react";
-import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { matchPath, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../../app/providers/AuthProvider";
 import { getAdminWorkspace, type AdminWorkspaceDto } from "../api/adminRolesApi";
 import { getAdminNavigation } from "../../../app/pages/admin/adminNavigation";
@@ -14,6 +14,7 @@ import { loadAdminOverviewData, loadAdminSecurityData, loadAdminSecurityEvents, 
 import { clearAdminOperationsCache } from "../api/adminOperationsApi";
 import { AdminV2UiProvider } from "../shared/adminV2Theme";
 import { RouteLoadingFallback } from "../../../components/layout/RouteLoadingFallback";
+import { OverviewSkeleton } from "../overview/OverviewSkeleton";
 import "../styles/admin-v2.css";
 import "../styles/admin-v2-phase2.css";
 
@@ -71,6 +72,7 @@ export function AdminV2Layout({ children }: PropsWithChildren) {
   const navigate = useNavigate();
   const localData = useAdminV2Store();
   const { pathname } = useLocation();
+  const isOverviewRoute = Boolean(matchPath("/admin", pathname) || matchPath("/admin/overview", pathname));
   const [adminAccess, setAdminAccess] = useState<"checking" | "allowed" | "denied" | "error">("checking");
   const [workspace, setWorkspace] = useState<AdminWorkspaceDto | null>(null);
   const [serverDomains, setServerDomains] = useState<ServerDomainData>(() => emptyAdminV2ServerDomainData());
@@ -118,15 +120,15 @@ export function AdminV2Layout({ children }: PropsWithChildren) {
   const searchRef = useRef<HTMLInputElement>(null);
   const navigation = workspace?.workspace === "instructor" ? instructorNavigation : getAdminNavigation(workspace?.workspace ?? "super_admin");
   const routeLabel = useMemo(() => {
-    if (workspace?.workspace !== "instructor" && (pathname === "/admin" || pathname === "/admin/overview")) return "Overview";
+    if (workspace?.workspace !== "instructor" && isOverviewRoute) return "Overview";
     if (workspace?.workspace === "instructor" && pathname === "/admin/instructor") return "Home";
     if (workspace?.workspace === "instructor" && /^\/admin\/instructor\/courses\/[^/]+$/.test(pathname)) return "Course builder";
     return navigation.find((route) => route.path === pathname)?.label ?? workspace?.displayRole ?? "Admin";
-  }, [navigation, pathname, workspace?.displayRole, workspace?.workspace]);
+  }, [isOverviewRoute, navigation, pathname, workspace?.displayRole, workspace?.workspace]);
   const routeSubtitle = navigation.find((route) => route.path === (routeLabel === "Overview" ? "/admin" : pathname))?.description ?? (routeLabel === "Instructor dashboard" || routeLabel === "Home" ? "Follow your teaching workflow from course setup to grading." : routeLabel === "Course builder" || routeLabel === "Course content" ? "Build chapters and lessons, then send videos or PDFs for approval." : routeLabel === "Dashboard" ? "Your next teaching tasks and course activity." : routeLabel === "My courses" ? "Build lessons and learning materials for assigned courses." : routeLabel === "Assignments & grading" ? "Publish coursework and review submitted student work." : routeLabel === "Exams & quizzes" ? "Create questions, set availability, and publish assessments." : routeLabel === "Course setup" ? "Create course offerings, map curriculum, and assign instructors." : routeLabel === "Instructors" ? "Manage teaching profiles, account access, and course assignments." : routeLabel === "Content approvals" ? "Review videos and documents sent by instructors before student release." : routeLabel === "Roles & Permissions" ? "Choose who can teach and manage the learning platform." : routeLabel === "Security" ? "Monitor persisted devices, sessions, and security events." : routeLabel === "Students" ? "Manage student identity, access, devices, and sessions." : routeLabel === "Payments" ? "Review manual payment submissions and approve or reject pending reviews." : routeLabel === "Curriculum" ? "Manage approved academic structures by institution." : routeLabel === "Support Inbox" ? "Read and reply to persisted student support conversations." : "Manage subscription plans, seats, and student lifecycle.");
   const reportDomainError = (message: string) => setDomainError(message);
   // Overview, Security and Instructors load extra data for their own route, so they are ready per route and brand; every other screen is ready per brand.
-  const loadsOwnData = Boolean(workspace && workspace.workspace !== "instructor" && (pathname === "/admin" || pathname === "/admin/overview" || pathname === "/admin/security" || pathname === "/admin/instructors"));
+  const loadsOwnData = Boolean(workspace && workspace.workspace !== "instructor" && (isOverviewRoute || pathname === "/admin/security" || pathname === "/admin/instructors"));
   const readyKey = loadsOwnData ? `${routeBrand}|${pathname}` : routeBrand;
   const showFirstLoad = !readyKeys.has(readyKey);
   const context = useMemo(() => workspace ? ({ data, setData, brand: routeBrand, setBrand, globalSearch, setGlobalSearch, domainLoading, domainError, refreshServerDomains, reportDomainError, overview, workspace }) : null, [data, routeBrand, globalSearch, domainLoading, domainError, overview, workspace]);
@@ -162,7 +164,7 @@ export function AdminV2Layout({ children }: PropsWithChildren) {
         let overviewResult: AdminOverviewView | null = null;
         if (workspace && workspace.workspace !== "instructor" && pathname === "/admin/security") operational = await loadAdminSecurityData(routeBrand);
         if (workspace?.workspace === "super_admin" && pathname === "/admin/instructors") operational = { auditEvents: await loadAdminSecurityEvents(routeBrand) };
-        if (workspace && workspace.workspace !== "instructor" && (pathname === "/admin" || pathname === "/admin/overview")) { const result = await loadAdminOverviewData(routeBrand, loaded.courses, workspace.workspace === "brand_admin" ? workspace.brands.map((item) => ({ ...item, status: "active" as const })) : undefined); operational = result.data; overviewResult = result.overview; }
+        if (workspace && workspace.workspace !== "instructor" && isOverviewRoute) { const result = await loadAdminOverviewData(routeBrand, loaded.courses, workspace.workspace === "brand_admin" ? workspace.brands.map((item) => ({ ...item, status: "active" as const })) : undefined); operational = result.data; overviewResult = result.overview; }
         if (!controller.signal.aborted) {
           const refreshed = { ...loaded, ...operational } as ServerDomainData;
           refreshResult = { ok: true, data: refreshed };
@@ -182,7 +184,7 @@ export function AdminV2Layout({ children }: PropsWithChildren) {
       }
     })();
     return () => controller.abort();
-  }, [adminAccess, pathname, routeBrand, refreshSequence, workspace, loadsOwnData]);
+  }, [adminAccess, isOverviewRoute, pathname, routeBrand, refreshSequence, workspace, loadsOwnData]);
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); searchRef.current?.focus(); } };
     window.addEventListener("keydown", focusSearch);
@@ -206,13 +208,20 @@ export function AdminV2Layout({ children }: PropsWithChildren) {
   if (workspace.workspace === "instructor" && pathname.startsWith("/admin/") && !isInstructorRoute && pathname !== "/admin") return <Navigate to="/admin/instructor" replace />;
   const isInstructor = workspace.workspace === "instructor";
   const copy = getWorkspaceCopy(workspace.workspace);
+  const loadingContent = isOverviewRoute && workspace.workspace !== "instructor"
+    ? <OverviewSkeleton role={workspace.workspace} />
+    : <RouteLoadingFallback />;
 
   return <AdminV2Context.Provider value={context}><AdminV2UiProvider>
     <div className={`admin-v2${isInstructor ? " admin-v2--instructor" : ""}`}>
       <aside className="admin-v2__sidebar">
         <NavLink to={copy.sidebar.brandHomeRoute} className="admin-v2__brand" aria-label={copy.sidebar.brandHomeAriaLabel}><span className="admin-v2__brand-mark"><BookOpen aria-hidden="true" /></span><span><strong>GreenLearn</strong><small>{copy.sidebar.brandConsoleSmall}</small></span></NavLink>
         <div className="admin-v2__nav-label">{copy.sidebar.workspaceLabel}</div>
-        <nav aria-label={`${workspace.displayRole} sections`}><ul>{navigation.map((item, index) => { const Icon = "icon" in item ? item.icon : routeIcons[index] ?? Layers3; return <li key={item.path}><NavLink to={item.path} aria-label={item.label} title={item.label} end={item.path === "/admin" || item.path === "/admin/instructor"} className={({ isActive }) => `admin-v2__nav-link${isActive ? " is-active" : ""}`}><Icon aria-hidden="true" /><span>{item.label}</span></NavLink></li>; })}</ul></nav>
+        <nav aria-label={`${workspace.displayRole} sections`}><ul>{navigation.map((item, index) => {
+          const Icon = "icon" in item ? item.icon : routeIcons[index] ?? Layers3;
+          const to = item.path === "/admin" && isOverviewRoute ? pathname : item.path;
+          return <li key={item.path}><NavLink to={to} aria-label={item.label} title={item.label} end={item.path === "/admin" || item.path === "/admin/instructor"} className={({ isActive }) => `admin-v2__nav-link${isActive ? " is-active" : ""}`}><Icon aria-hidden="true" /><span>{item.label}</span></NavLink></li>;
+        })}</ul></nav>
         <div className="admin-v2__sidebar-footer">
           {(!isInstructor || INSTRUCTOR_SUPPORT_LINK) && (
             INSTRUCTOR_SUPPORT_LINK ? (
@@ -245,7 +254,11 @@ export function AdminV2Layout({ children }: PropsWithChildren) {
           </div>
           {domainLoading && !showFirstLoad && <div className="admin-v2__loadbar" role="progressbar" aria-label="Refreshing data"><i /></div>}
         </header>
-        <main className="admin-v2__main" aria-busy={domainLoading}><div className="admin-v2__content">{showFirstLoad ? <RouteLoadingFallback withShell={false} isMobile={false} /> : (children ?? <Outlet context={{ brandView: routeBrand === "all" ? "all" : routeBrand }} />)}</div></main>
+        <main className="admin-v2__main" aria-busy={domainLoading}>
+          <div className="admin-v2__content">
+            {showFirstLoad ? loadingContent : (children ?? <Outlet context={{ brandView: routeBrand === "all" ? "all" : routeBrand }} />)}
+          </div>
+        </main>
       </div>
     </div>
     {isInstructor ? <InstructorGuide userId={auth.user?.id ?? "instructor"} pathname={pathname} courseCount={workspace.courses.length} /> : <AdminGuide userId={auth.user?.id ?? "admin"} pathname={pathname} />}

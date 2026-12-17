@@ -13,17 +13,18 @@ export function RequireStudentAuth({ children }: PropsWithChildren) {
   const isMobile = useIsMobile();
 
   if (auth.status === "loading") {
+    if (location.pathname === "/") return <RouteLoadingFallback workspacePending message="Checking your session…" />;
     return <RouteLoadingFallback isMobile={isMobile} withShell message="Checking your session…" />;
   }
   if (auth.status !== "authenticated") {
     const from = `${location.pathname}${location.search}`;
     return <Navigate to="/auth/sign-in" replace state={{ from }} />;
   }
-  if (location.pathname === "/") return <RootWorkspaceRedirect key={auth.user?.id} isMobile={Boolean(isMobile)}>{children}</RootWorkspaceRedirect>;
+  if (location.pathname === "/") return <RootWorkspaceRedirect key={auth.user?.id}>{children}</RootWorkspaceRedirect>;
   return <>{children}</>;
 }
 
-function RootWorkspaceRedirect({ children, isMobile }: PropsWithChildren<{ isMobile: boolean }>) {
+function RootWorkspaceRedirect({ children }: PropsWithChildren) {
   const [destination, setDestination] = useState<"loading" | "student" | "instructor" | "admin" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -38,7 +39,7 @@ function RootWorkspaceRedirect({ children, isMobile }: PropsWithChildren<{ isMob
     });
     return () => controller.abort();
   }, [attempt]);
-  if (destination === "loading") return <RouteLoadingFallback isMobile={isMobile} withShell message="Opening your workspace..." />;
+  if (destination === "loading") return <RouteLoadingFallback workspacePending message="Opening your workspace…" />;
   if (destination === "instructor") return <Navigate to="/admin/instructor" replace />;
   if (destination === "admin") return <Navigate to="/admin" replace />;
   if (destination === "error") return <main role="alert"><p>We couldn't determine your workspace. Please try again.</p><button type="button" onClick={() => setAttempt(value => value + 1)}>Try again</button></main>;

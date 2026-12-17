@@ -77,10 +77,11 @@ export function OverviewPage() {
     {domainError && <AdminV2DomainStatus />}
     <div className="admin-overview-v2__toolbar">
       <span className="admin-overview-v2__scope"><Layers3 size={16} aria-hidden="true" />{brand === "all" ? "All brands" : brandName(brand)}</span>
-      <button type="button" className="admin-overview-v2__refresh" disabled={domainLoading} onClick={() => {
+      <button type="button" className="admin-overview-v2__refresh" disabled={domainLoading}
+        aria-label={domainLoading ? "Refreshing overview" : "Refresh overview"} onClick={() => {
         void refreshServerDomains();
         void support.refetch();
-      }}><RefreshCw size={15} aria-hidden="true" />{domainLoading ? "Refreshing…" : "Refresh overview"}</button>
+      }}><RefreshCw size={15} aria-hidden="true" />{domainLoading ? "Refreshing…" : "Refresh"}</button>
     </div>
 
     <div className="admin-overview-v2__metrics" data-admin-guide-target="overview-metrics">
@@ -123,10 +124,10 @@ export function OverviewPage() {
     </div>
 
     <section className="admin-overview-v2__tools" data-admin-guide-target="overview-tools" aria-labelledby="admin-overview-tools">
-      <h2 id="admin-overview-tools">Admin tools</h2>
+      <h2 className="admin-overview-v2__tools-heading" id="admin-overview-tools">Admin tools</h2>
       <div className="admin-overview-v2__directory">
         {adminToolGroups.map((group) => <section key={group} className="admin-overview-v2__panel admin-overview-v2__group">
-          <h3>{group}</h3>
+          <h3 className="admin-overview-v2__group-title">{group}</h3>
           <ul>{navigation.filter((item) => item.group === group).map(({ label, path, description, icon: Icon }) => <li key={path}>
             <Link className="admin-overview-v2__destination" to={path}>
               <span className="admin-overview-v2__link-icon"><Icon size={17} aria-hidden="true" /></span>

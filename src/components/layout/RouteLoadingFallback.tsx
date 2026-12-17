@@ -40,17 +40,32 @@ export interface RouteLoadingFallbackProps {
   message?: string;
   isMobile?: boolean;
   withShell?: boolean;
+  workspacePending?: boolean;
 }
 
 export const RouteLoadingFallback: React.FC<RouteLoadingFallbackProps> = ({
   message = "Loading...",
   isMobile = false,
   withShell = false,
+  workspacePending = false,
 }) => {
   const location = useLocation();
-  const pathname = location.pathname;
+  const pathname = location.pathname.replace(/\/+$/, "").toLowerCase() || "/";
+  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const genericLoading = (
+    <div
+      role="status"
+      aria-live="polite"
+      className="w-full flex flex-col items-center justify-center py-20 text-slate-500 min-h-[40vh]"
+    >
+      <Loader2 className="size-8 text-emerald-600 motion-safe:animate-spin mb-3" aria-hidden="true" />
+      <span className="text-sm font-medium">{message}</span>
+    </div>
+  );
 
-  if (isMobile) {
+  if (workspacePending) return genericLoading;
+
+  if (isMobile && !isAdminRoute) {
     return (
       <div
         role="status"
@@ -106,7 +121,7 @@ export const RouteLoadingFallback: React.FC<RouteLoadingFallbackProps> = ({
     // ══════════════════════════════════════════════════════
     // B. SUPER ADMIN ROUTES (/admin/...)
     // ══════════════════════════════════════════════════════
-    if (pathname.startsWith("/admin")) {
+    if (isAdminRoute) {
       // 1. Course Builder
       if (/^\/admin\/courses\/[^/]+\/builder$/.test(pathname)) {
         return <CourseBuilderSkeleton />;
@@ -171,7 +186,7 @@ export const RouteLoadingFallback: React.FC<RouteLoadingFallbackProps> = ({
     // C. STUDENT ROUTES
     // ══════════════════════════════════════════════════════
     // 1. Home Dashboard
-    if (pathname === "/" || pathname === "") {
+    if (pathname === "/") {
       return <HomeDashboardSkeleton />;
     }
 
@@ -254,22 +269,13 @@ export const RouteLoadingFallback: React.FC<RouteLoadingFallbackProps> = ({
     }
 
     // Fallback for sub-routes or unknown pages
-    return (
-      <div
-        role="status"
-        aria-live="polite"
-        className="w-full flex flex-col items-center justify-center py-20 text-slate-500 min-h-[40vh]"
-      >
-        <Loader2 className="size-8 text-emerald-600 animate-spin mb-3" />
-        <span className="text-sm font-medium">{message}</span>
-      </div>
-    );
+    return genericLoading;
   };
 
   const content = renderContent();
 
   if (withShell) {
-    if (pathname.startsWith("/admin")) {
+    if (isAdminRoute) {
       return <AdminShellSkeleton pathname={pathname}>{content}</AdminShellSkeleton>;
     }
     return <StudentShellSkeleton pathname={pathname}>{content}</StudentShellSkeleton>;

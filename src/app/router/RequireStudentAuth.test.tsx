@@ -4,14 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RequireStudentAuth } from "./RequireStudentAuth";
 import { useAuth, type AuthState } from "../providers/AuthProvider";
 import { getAdminWorkspace } from "../../features/admin-v2/api/adminRolesApi";
+import { RouteLoadingFallback } from "../../components/layout/RouteLoadingFallback";
 import { useIsMobile } from "../../hooks/useIsMobile";
 
 vi.mock("../../features/admin-v2/api/adminRolesApi", () => ({ getAdminWorkspace: vi.fn() }));
 vi.mock("../providers/AuthProvider", () => ({ useAuth: vi.fn() }));
 vi.mock("../../hooks/useIsMobile", () => ({ useIsMobile: vi.fn() }));
-vi.mock("../../components/layout/RouteLoadingFallback", () => ({
-  RouteLoadingFallback: ({ message }: { message?: string }) => <p role="status">{message}</p>,
-}));
 
 function authState(status: AuthState["status"]): AuthState {
   return { status, user: status === "authenticated" ? { id: "u1", name: "u1", role: "authenticated" } : null, configured: true, signOut: vi.fn() };
@@ -38,11 +36,29 @@ function renderAt(path: string) {
 describe.each([false, true])("RequireStudentAuth (mobile=%s)", (isMobile) => {
   beforeEach(() => { vi.mocked(useIsMobile).mockReturnValue(isMobile); vi.mocked(getAdminWorkspace).mockReset(); });
 
-  it("shows a loading state, not private content, while the session resolves", () => {
+  it("uses the student loading state on a confirmed student route while the session resolves", () => {
     vi.mocked(useAuth).mockReturnValue(authState("loading"));
     renderAt("/my-courses");
-    expect(screen.getByRole("status").textContent).toMatch(/checking your session/i);
+    if (isMobile) {
+      expect(screen.getByRole("status").textContent).toMatch(/checking your session/i);
+    } else {
+      expect(screen.getByText("My Courses")).toBeTruthy();
+    }
     expect(screen.queryByText("private student data")).toBeNull();
+  });
+
+  it("keeps the default route neutral while checking the session or resolving the workspace", async () => {
+    vi.mocked(useAuth).mockReturnValueOnce(authState("loading")).mockReturnValue(authState("authenticated"));
+    vi.mocked(getAdminWorkspace).mockResolvedValue({ workspace: "super_admin" } as Awaited<ReturnType<typeof getAdminWorkspace>>);
+    const { unmount, container: checking } = renderAt("/");
+    expect(screen.getByRole("status").textContent).toMatch(/checking your session/i);
+    expect(checking.querySelector("[data-student-portal]")).toBeNull();
+    unmount();
+
+    const { container: resolving } = renderAt("/");
+    expect(screen.getByRole("status").textContent).toMatch(/opening your workspace/i);
+    expect(resolving.querySelector("[data-student-portal]")).toBeNull();
+    expect(await screen.findByText("admin workspace")).toBeTruthy();
   });
 
   it("redirects a direct visit to a private URL to sign-in and keeps the return path", () => {
@@ -74,4 +90,13 @@ describe.each([false, true])("RequireStudentAuth (mobile=%s)", (isMobile) => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("instructor workspace")).toBeTruthy();
   });
+});
+
+it.each(["/admin", "/admin/", "/admin/overview", "/ADMIN/Overview/"])("shows the Admin Overview placeholder at %s", (path) => {
+  const { container } = render(
+    <MemoryRouter initialEntries={[path]}><RouteLoadingFallback isMobile withShell /></MemoryRouter>,
+  );
+  expect(screen.getByLabelText("Loading admin workspace")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Loading overview" })).toBeTruthy();
+  expect(container.querySelector("[data-student-portal]")).toBeNull();
 });

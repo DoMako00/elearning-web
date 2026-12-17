@@ -1,5 +1,6 @@
 import React from "react";
 import { Skeleton } from "../ui/Skeleton";
+import { getAdminRouteMetadata } from "../../app/pages/admin/adminNavigation";
 import "../../features/admin-v2/styles/admin-v2.css";
 import "../../features/admin-v2/styles/admin-v2-phase2.css";
 
@@ -16,8 +17,9 @@ export const AdminShellSkeleton: React.FC<AdminShellSkeletonProps> = ({
   const isInstructor = pathname === "/admin/instructor" || pathname.startsWith("/admin/instructor/");
 
   // Determine active route label and subtitle
-  let routeLabel = "Super Admin overview";
-  let routeSubtitle = "Run platform operations, configure courses, and review instructor submissions.";
+  const overview = getAdminRouteMetadata("/admin");
+  let routeLabel = overview.label;
+  let routeSubtitle = overview.description;
 
   if (isInstructor) {
     if (pathname === "/admin/instructor") {
@@ -111,10 +113,10 @@ export const AdminShellSkeleton: React.FC<AdminShellSkeletonProps> = ({
           <span className="admin-v2__brand-mark">
             <Skeleton width={20} height={20} borderRadius={4} />
           </span>
-          <div className="space-y-1">
+          <span className="space-y-1">
             <Skeleton width={85} height={15} borderRadius={3} />
             <Skeleton width={95} height={8} borderRadius={2} />
-          </div>
+          </span>
         </div>
 
         <div className="admin-v2__nav-label">WORKSPACE</div>
@@ -126,7 +128,7 @@ export const AdminShellSkeleton: React.FC<AdminShellSkeletonProps> = ({
               <li key={item.label}>
                 <div className={`admin-v2__nav-link${item.active ? " is-active" : ""}`}>
                   <Skeleton width={17} height={17} borderRadius={4} />
-                  <Skeleton width={item.width} height={13} borderRadius={3} />
+                  <span><Skeleton width={item.width} height={13} borderRadius={3} /></span>
                 </div>
               </li>
             ))}
@@ -176,18 +178,21 @@ export const AdminShellSkeleton: React.FC<AdminShellSkeletonProps> = ({
           <div className="admin-v2__top-actions">
             {!isInstructor && (
               <div className="admin-v2__brand-switch">
-                <Skeleton width={170} height={36} borderRadius={5} />
+                <Skeleton width="clamp(128px, 20vw, 270px)" height={36} borderRadius={5} />
               </div>
             )}
             <Skeleton width={33} height={33} borderRadius={5} />
-            <div className="flex items-center gap-2">
-              <Skeleton width={34} height={34} circle />
-              <div className="space-y-1">
+            <div className="admin-v2__profile">
+              <Skeleton className="admin-v2__avatar" circle />
+              <span className="space-y-1">
                 <Skeleton width={90} height={11} borderRadius={2} />
                 <Skeleton width={60} height={9} borderRadius={2} />
-              </div>
+              </span>
             </div>
-            <Skeleton width={75} height={33} borderRadius={5} />
+            <div className="admin-v2__logout" aria-hidden="true">
+              <Skeleton width={14} height={14} borderRadius={3} />
+              <span><Skeleton width={36} height={11} borderRadius={2} /></span>
+            </div>
           </div>
         </header>
 
