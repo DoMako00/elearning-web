@@ -54,6 +54,8 @@ export function CourseLibrary({
   const viewportRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
+  const [carouselPage, setCarouselPage] = useState(0);
+  const [carouselPageCount, setCarouselPageCount] = useState(1);
   const lockedIds = useMemo(() => new Set(lockedCourseIds), [lockedCourseIds]);
 
   const openCourse = (course: StudentCourse) => {
@@ -95,8 +97,15 @@ export function CourseLibrary({
   const checkScroll = () => {
     if (viewportRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = viewportRef.current;
+      const maxScroll = Math.max(0, scrollWidth - clientWidth);
+      const pageCount = clientWidth > 0 ? Math.max(1, Math.ceil((maxScroll + clientWidth) / clientWidth)) : 1;
+      const page = maxScroll > 0
+        ? Math.min(pageCount - 1, Math.round((scrollLeft / maxScroll) * (pageCount - 1)))
+        : 0;
+      setCarouselPageCount(pageCount);
+      setCarouselPage(page);
       setCanScrollLeft(scrollLeft > 10);
-      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
+      setCanScrollRight(scrollLeft < maxScroll - 10);
     }
   };
 
@@ -108,23 +117,22 @@ export function CourseLibrary({
 
   useEffect(() => {
     window.addEventListener("resize", checkScroll);
-    return () => window.removeEventListener("resize", checkScroll);
+    const viewport = viewportRef.current;
+    const resizeObserver = viewport && typeof ResizeObserver !== "undefined" ? new ResizeObserver(checkScroll) : null;
+    if (viewport && resizeObserver) resizeObserver.observe(viewport);
+    return () => {
+      window.removeEventListener("resize", checkScroll);
+      resizeObserver?.disconnect();
+    };
   }, []);
 
-  const showPrevCourses = () => {
-    if (viewportRef.current) {
-      const card = viewportRef.current.querySelector<HTMLElement>(".course-library__card");
-      const scrollAmount = card ? (card.offsetWidth + 16) * 1.5 : viewportRef.current.clientWidth * 0.75;
-      viewportRef.current.scrollBy({ left: -scrollAmount, behavior: "smooth" });
-    }
-  };
-
-  const showNextCourses = () => {
-    if (viewportRef.current) {
-      const card = viewportRef.current.querySelector<HTMLElement>(".course-library__card");
-      const scrollAmount = card ? (card.offsetWidth + 16) * 1.5 : viewportRef.current.clientWidth * 0.75;
-      viewportRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
-    }
+  const goToCarouselPage = (page: number) => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    const lastPage = Math.max(0, carouselPageCount - 1);
+    const maxScroll = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+    const pagePosition = lastPage > 0 ? maxScroll * (Math.min(page, lastPage) / lastPage) : 0;
+    viewport.scrollTo({ left: pagePosition, behavior: "smooth" });
   };
 
   return (
@@ -291,7 +299,7 @@ export function CourseLibrary({
             <button
               type="button"
               className="course-library__prev"
-              onClick={showPrevCourses}
+              onClick={() => goToCarouselPage(carouselPage - 1)}
               aria-label="Show previous courses"
             >
               <ChevronLeft aria-hidden="true" />
@@ -383,11 +391,28 @@ export function CourseLibrary({
             <button
               type="button"
               className="course-library__next"
-              onClick={showNextCourses}
+              onClick={() => goToCarouselPage(carouselPage + 1)}
               aria-label="Show more courses"
             >
               <ChevronRight aria-hidden="true" />
             </button>
+          )}
+          {carouselPageCount > 1 && (
+            <nav className="course-library__pagination" aria-label={`${title} pages`}>
+              <span aria-live="polite">{carouselPage + 1} / {carouselPageCount}</span>
+              <div role="group" aria-label={`Choose a ${unitLabel} page`}>
+                {Array.from({ length: carouselPageCount }, (_, page) => (
+                  <button
+                    key={page}
+                    type="button"
+                    className={page === carouselPage ? "is-active" : ""}
+                    aria-label={`Go to ${unitLabel} page ${page + 1}`}
+                    aria-current={page === carouselPage ? "page" : undefined}
+                    onClick={() => goToCarouselPage(page)}
+                  />
+                ))}
+              </div>
+            </nav>
           )}
         </div>
       )}
